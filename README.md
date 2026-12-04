@@ -50,6 +50,20 @@ java -cp target/classes br.pucminas.grafos.Main
 
 Para a coleta (Etapa 2), copie `.env.example` para `.env` e preencha `GITHUB_TOKEN`. O `.env` está no `.gitignore` e nunca deve ser commitado.
 
+### Coleta da API do GitHub
+
+A implementação de coleta possui uma entrada própria, `br.pucminas.grafos.cli.GitHubCollectMain`, com parâmetros obrigatórios para repositório e período, cache retomável e reprodução offline. Ela entrega usuários e eventos normalizados para T3.4/T3.5. O nome "OpenClaude" ainda precisa ser associado ao endereço `owner/repo` escolhido pelo grupo.
+
+- [Guia de execução, modelagem e integração da API](docs/API_GITHUB.md)
+- [Diagnóstico do repositório comparado ao enunciado](docs/DIAGNOSTICO_REPOSITORIO.md)
+
+```powershell
+.\mvnw.cmd compile exec:java "-Dexec.mainClass=br.pucminas.grafos.cli.GitHubCollectMain" "-Dexec.args=--help"
+.\mvnw.cmd "-Dtest=GitHubApiTest" test
+```
+
+O diagnóstico identifica as pendências da biblioteca e das demais etapas. Implementação de coleta não equivale à conclusão dos grafos, algoritmos ou relatório final.
+
 ---
 
 ## Estrutura do repositório
