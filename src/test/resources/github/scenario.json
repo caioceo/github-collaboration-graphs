@@ -1,0 +1,354 @@
+{
+  "/repos/acme/demo": {
+    "full_name": "acme/demo",
+    "html_url": "https://github.com/acme/demo",
+    "private": false,
+    "stargazers_count": 6000
+  },
+  "/repos/acme/demo/issues": [
+    {
+      "number": 1,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "created_at": "2026-10-01T00:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1"
+    },
+    {
+      "number": 2,
+      "user": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-01T00:00:00Z",
+      "html_url": "https://github.com/acme/demo/pull/2",
+      "pull_request": {
+        "url": "https://api.github.com/repos/acme/demo/pulls/2"
+      }
+    },
+    {
+      "number": 3,
+      "user": null,
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/3"
+    },
+    {
+      "number": 4,
+      "user": {
+        "id": 9,
+        "login": "robot",
+        "type": "Bot"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/4"
+    },
+    {
+      "number": 5,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "created_at": "2026-12-01T00:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/5"
+    },
+    {
+      "number": 6,
+      "user": {
+        "id": 3,
+        "login": "carol",
+        "type": "User"
+      },
+      "created_at": "2026-11-01T00:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/6"
+    }
+  ],
+  "/repos/acme/demo/issues/1/comments": [
+    {
+      "id": 100,
+      "user": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-100"
+    },
+    {
+      "id": 101,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-101"
+    },
+    {
+      "id": 102,
+      "user": {
+        "id": 9,
+        "login": "robot",
+        "type": "Bot"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-102"
+    },
+    {
+      "id": 103,
+      "user": null,
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-103"
+    },
+    {
+      "id": 104,
+      "user": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-10-31T23:59:59Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-104"
+    },
+    {
+      "id": 105,
+      "user": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-12-01T00:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-105"
+    },
+    {
+      "id": 100,
+      "user": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-100"
+    },
+    {
+      "id": 107,
+      "user": {
+        "id": 7,
+        "login": "ghost",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-107"
+    },
+    {
+      "id": 108,
+      "user": {
+        "id": 8,
+        "login": "service[bot]",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-108"
+    },
+    {
+      "id": 0,
+      "user": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-0"
+    },
+    {
+      "id": 109,
+      "user": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "invalid",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-109"
+    }
+  ],
+  "/repos/acme/demo/issues/1/timeline": [
+    {
+      "id": 200,
+      "event": "closed",
+      "actor": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z"
+    },
+    {
+      "id": 201,
+      "event": "reopened",
+      "actor": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z"
+    },
+    {
+      "id": 202,
+      "event": "closed",
+      "actor": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z"
+    },
+    {
+      "id": 200,
+      "event": "closed",
+      "actor": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z"
+    }
+  ],
+  "/repos/acme/demo/issues/2/comments": [
+    {
+      "id": 110,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-110"
+    }
+  ],
+  "/repos/acme/demo/pulls/2/comments": [
+    {
+      "id": 120,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-120"
+    }
+  ],
+  "/repos/acme/demo/pulls/2/reviews": [
+    {
+      "id": 300,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "state": "APPROVED",
+      "submitted_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/pull/2#pullrequestreview-300"
+    },
+    {
+      "id": 301,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "state": "COMMENTED",
+      "submitted_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/pull/2#pullrequestreview-301"
+    },
+    {
+      "id": 302,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "state": "CHANGES_REQUESTED",
+      "submitted_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/pull/2#pullrequestreview-302"
+    },
+    {
+      "id": 303,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "state": "PENDING",
+      "submitted_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/pull/2#pullrequestreview-303"
+    },
+    {
+      "id": 304,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "state": "DISMISSED",
+      "submitted_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/pull/2#pullrequestreview-304"
+    },
+    {
+      "id": 305,
+      "user": null,
+      "state": "APPROVED",
+      "submitted_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/pull/2#pullrequestreview-305"
+    },
+    {
+      "id": 306,
+      "user": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "state": "APPROVED",
+      "submitted_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/pull/2#pullrequestreview-306"
+    }
+  ],
+  "/repos/acme/demo/pulls/2": {
+    "merged_at": "2026-11-05T12:00:00Z",
+    "merged_by": {
+      "id": 1,
+      "login": "alice",
+      "type": "User"
+    }
+  },
+  "/repos/acme/demo/issues/3/comments": [
+    {
+      "id": 130,
+      "user": {
+        "id": 1,
+        "login": "alice",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z",
+      "html_url": "https://github.com/acme/demo/issues/1#issuecomment-130"
+    }
+  ],
+  "/repos/acme/demo/issues/3/timeline": [
+    {
+      "id": 400,
+      "event": "closed",
+      "actor": {
+        "id": 2,
+        "login": "bob",
+        "type": "User"
+      },
+      "created_at": "2026-11-05T12:00:00Z"
+    }
+  ],
+  "/repos/acme/demo/issues/4/comments": [],
+  "/repos/acme/demo/issues/4/timeline": [],
+  "/repos/acme/demo/issues/6/comments": [],
+  "/repos/acme/demo/issues/6/timeline": []
+}

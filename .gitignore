@@ -43,3 +43,8 @@ Thumbs.db
 
 # Dados temporários de coleta
 data/raw/*.tmp
+
+# Ferramentas e dependências usadas apenas na validação local
+.api-validation/
+data/raw/*/
+data/processed/
