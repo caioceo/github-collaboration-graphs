@@ -19,6 +19,8 @@ Relatório final do projeto e arquivos de apoio.
 
 ## Arquivos
 * `enunciado.pdf`: enunciado oficial do trabalho.
+* `REVISAO_LITERATURA.md`: levantamento estruturado de 8 artigos de referência (redes de colaboração no GitHub e grafos aplicados a gestão de projetos/PMO).
+* `referencias.bib`: referências BibTeX prontas para o artigo SBC.
 * `artigo.tex`: fonte principal em LaTeX.
-* `sbc-template.sty` / `sbc.bst` / `referencias.bib`: estilo e bibliografia do modelo SBC (a adicionar).
+* `sbc-template.sty` / `sbc.bst`: estilo bibliográfico do modelo SBC (a adicionar).
 * `relatorio_final.pdf`: PDF compilado para entrega (a adicionar).
