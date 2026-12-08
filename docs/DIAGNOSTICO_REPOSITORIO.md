@@ -85,8 +85,8 @@ Também faltam a escolha/fundamentação dos dois algoritmos, os grafos efetivos
 ## Próximas dependências do grupo
 
 1. Registrar o `owner/repo` e o período escolhidos; executar e preservar a coleta real.
-2. Corrigir as inconformidades da biblioteca e revisar os testes que contradizem o PDF.
-3. Implementar T3.4/T3.5 sobre `CollectedData`, usando a API da biblioteca própria e agregando cada evento uma única vez.
-4. Implementar e testar os dois algoritmos; produzir exportações, análises e artigo SBC.
+2. ~~Corrigir as inconformidades da biblioteca e revisar os testes que contradizem o PDF.~~ **(Concluído na `dev`: contratos abstratos, idempotência, conectividade fraca por BFS, completude direcionada `n*(n-1)`, validação nos predicados, `isPredecessor` conforme §2.4, `exportToGEPHI` GEXF 1.3 e `GraphLibraryDemo`.)**
+3. ~~Implementar T3.4/T3.5 sobre `CollectedData`, usando a API da biblioteca própria e agregando cada evento uma única vez.~~ **(Concluído na `dev`: `UserIndexer`, `GraphBuilderController`, `CollaborationGraphs`, deserialização `CollectedData.loadFromFile` e testes unitários.)**
+4. Implementar e testar os dois algoritmos (Sprint 4); produzir exportações da coleta real, análises e artigo SBC.
 
 Instruções de uso e contrato de integração: [`API_GITHUB.md`](API_GITHUB.md).

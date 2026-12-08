@@ -26,6 +26,9 @@ Execute os comandos a partir da raiz do repositório:
 # Executar a suíte de testes unitários (JUnit 5)
 ./mvnw test
 
+# Executar o programa de demonstração da biblioteca (Etapa 1 - T2.2)
+./mvnw compile exec:java -Dexec.mainClass=br.pucminas.grafos.demo.GraphLibraryDemo
+
 # Executar a classe principal via Maven
 ./mvnw compile exec:java
 
@@ -40,6 +43,9 @@ REM Compilar o projeto
 
 REM Executar os testes unitários
 .\mvnw.cmd test
+
+REM Executar o programa de demonstração da biblioteca (Etapa 1 - T2.2)
+.\mvnw.cmd compile exec:java "-Dexec.mainClass=br.pucminas.grafos.demo.GraphLibraryDemo"
 
 REM Executar a classe principal via Maven
 .\mvnw.cmd compile exec:java
@@ -63,6 +69,16 @@ A implementação de coleta possui uma entrada própria, `br.pucminas.grafos.cli
 ```
 
 O diagnóstico identifica as pendências da biblioteca e das demais etapas. Implementação de coleta não equivale à conclusão dos grafos, algoritmos ou relatório final.
+
+### Decisões de Implementação da Biblioteca (Etapa 1 - T2.3)
+
+- **Índices e pesos iniciais:** vértices numerados de `0` a `numVertices - 1`, peso inicial de vértice `0.0` (`DEFAULT_VERTEX_WEIGHT`) e peso inicial de aresta `1.0` (`DEFAULT_EDGE_WEIGHT`).
+- **Grafo simples e idempotência:** laços `(u, u)` lançam exceção; chamadas repetidas a `addEdge(u, v)` são idempotentes (não duplicam a aresta nem sobrescrevem o peso atual).
+- **Sucessor e predecessor (§2.4):** `isSuccessor(u, v)` e `isPredecessor(u, v)` retornam `true` quando existe a aresta direcionada `u -> v`.
+- **Predicados estruturais:** `isDivergent`, `isConvergent` e `isIncident` validam os índices de todos os vértices (lançando exceção para índices inválidos) e exigem que as arestas consultadas existam no grafo.
+- **Conectividade e completude:** `isConnected()` verifica conectividade fraca por busca em largura (BFS) ignorando a orientação das arestas; `isCompleteGraph()` exige `n * (n - 1)` arestas direcionadas entre todos os pares distintos.
+- **Exportação para Gephi (`T2.1`):** `exportToGEPHI(String path)` gera arquivo **GEXF 1.3** (`defaultedgetype="directed"`), preservando direções, pesos de arestas e atributo `weight` dos vértices (com sobrecarga opcional para rótulos legíveis, usada pela Etapa 2 com os logins do GitHub).
+- **Isolamento da biblioteca:** `model/graph` e `demo/` não possuem dependências externas nem importam pacotes da Etapa 2.
 
 ---
 
@@ -144,19 +160,19 @@ O desenvolvimento está dividido em 4 sprints, com dificuldade Fácil, Média, D
 
 ### Sprint 1: Biblioteca de Grafos Base (Etapa 1 - Parte A)
 **Meta:** API base, restrições e as duas representações em memória.
-* [ ] **T1.1 (Model):** classe abstrata `AbstractGraph` com validação de índices, pesos padrão e métodos abstratos.
+* [x] **T1.1 (Model):** classe abstrata `AbstractGraph` com validação de índices, pesos padrão e métodos abstratos.
   * Dificuldade: Média
   * Responsável: Membro 1
-* [ ] **T1.2 (Model):** classe `AdjacencyMatrixGraph` com arestas direcionadas, laços proibidos e pesos.
+* [x] **T1.2 (Model):** classe `AdjacencyMatrixGraph` com arestas direcionadas, laços proibidos e pesos.
   * Dificuldade: Média
   * Responsável: Membro 2
-* [ ] **T1.3 (Model):** classe `AdjacencyListGraph` com listas/mapas, pesos e idempotência.
+* [x] **T1.3 (Model):** classe `AdjacencyListGraph` com listas/mapas, pesos e idempotência.
   * Dificuldade: Média
   * Responsável: Membro 3
-* [ ] **T1.4 (Model):** `isConnected()` (conectividade fraca), `isEmptyGraph()`, `isCompleteGraph()`, convergência, divergência e incidência.
+* [x] **T1.4 (Model):** `isConnected()` (conectividade fraca), `isEmptyGraph()`, `isCompleteGraph()`, convergência, divergência e incidência.
   * Dificuldade: Difícil
   * Responsável: Membro 4
-* [ ] **T1.5 (Test):** testes JUnit de criação, laços inválidos, exceções e equivalência de comportamento entre matriz e lista.
+* [x] **T1.5 (Test):** testes JUnit de criação, laços inválidos, exceções e equivalência de comportamento entre matriz e lista.
   * Dificuldade: Difícil
   * Responsável: Membro 5
 
@@ -164,16 +180,16 @@ O desenvolvimento está dividido em 4 sprints, com dificuldade Fácil, Média, D
 
 ### Sprint 2: Exportação Gephi e Demonstração da Biblioteca (Etapa 1 - Parte B)
 **Meta:** fechar os entregáveis da Etapa 1.
-* [ ] **T2.1 (Model):** `exportToGEPHI(String path)` gerando GEXF, GraphML ou CSV compatível com o Gephi, preservando pesos e direções.
+* [x] **T2.1 (Model):** `exportToGEPHI(String path)` gerando GEXF, GraphML ou CSV compatível com o Gephi, preservando pesos e direções.
   * Dificuldade: Média
   * Responsável: Membro 1
-* [ ] **T2.2 (Demo):** programa de demonstração separado (pacote `demo/`) executando todas as operações da API nas duas representações.
+* [x] **T2.2 (Demo):** programa de demonstração separado (pacote `demo/`) executando todas as operações da API nas duas representações.
   * Dificuldade: Média
   * Responsável: Membro 2
-* [ ] **T2.3 (Docs):** documentação das decisões de implementação e instruções de execução.
+* [x] **T2.3 (Docs):** documentação das decisões de implementação e instruções de execução.
   * Dificuldade: Fácil
   * Responsável: Membro 3
-* [ ] **T2.4 (Review):** auditoria do código, conferência das regras do trabalho e entrega da Etapa 1.
+* [x] **T2.4 (Review):** auditoria do código, conferência das regras do trabalho e entrega da Etapa 1.
   * Dificuldade: Média
   * Responsável: Membros 4 e 5
 
@@ -181,19 +197,19 @@ O desenvolvimento está dividido em 4 sprints, com dificuldade Fácil, Média, D
 
 ### Sprint 3: Coleta e Modelagem da Rede OpenClaude (Etapa 2 - Parte A)
 **Meta:** coletar os dados pela API e construir os grafos com as interações da comunidade.
-* [ ] **T3.1 (Controller):** cliente HTTP para a API do GitHub (token via `.env`, paginação, limite de requisições e erros).
+* [x] **T3.1 (Controller):** cliente HTTP para a API do GitHub (token via `.env`, paginação, limite de requisições e erros).
   * Dificuldade: Difícil
   * Responsável: Membro 1
-* [ ] **T3.2 (Model):** entidades `User`, `Interaction` e `InteractionType` (comentário = 2, fechamento = 3, revisão/aprovação = 4, merge = 5) e filtros de bots, contas excluídas e auto-interações.
+* [x] **T3.2 (Model):** entidades `User`, `Interaction` e `InteractionType` (comentário = 2, fechamento = 3, revisão/aprovação = 4, merge = 5) e filtros de bots, contas excluídas e auto-interações.
   * Dificuldade: Fácil
   * Responsável: Membro 2
-* [ ] **T3.3 (Data):** salvar as respostas brutas em `data/raw/` para reproduzir a análise sem nova coleta completa.
+* [x] **T3.3 (Data):** salvar as respostas brutas em `data/raw/` para reproduzir a análise sem nova coleta completa.
   * Dificuldade: Média
   * Responsável: Membro 3
-* [ ] **T3.4 (Controller):** indexador biunívoco que converte logins em inteiros contínuos de `0` até `numVertices - 1`.
+* [x] **T3.4 (Controller):** indexador biunívoco que converte logins em inteiros contínuos de `0` até `numVertices - 1`.
   * Dificuldade: Média
   * Responsável: Membro 4
-* [ ] **T3.5 (Controller):** construir os três grafos (discussões, gerenciamento de issues, revisão/integração) e o grafo consolidado, acumulando pesos sem contagem dupla.
+* [x] **T3.5 (Controller):** construir os três grafos (discussões, gerenciamento de issues, revisão/integração) e o grafo consolidado, acumulando pesos sem contagem dupla.
   * Dificuldade: Difícil
   * Responsável: Membro 5
 
