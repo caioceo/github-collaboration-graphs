@@ -15,6 +15,17 @@ public record Interaction(String eventId, long sourceUserId, long targetUserId, 
         Objects.requireNonNull(occurredAt);
         url = url == null ? "" : url;
     }
+    public static Interaction fromJson(JSONObject json) {
+        return new Interaction(
+                json.getString("eventId"),
+                json.getLong("sourceUserId"),
+                json.getLong("targetUserId"),
+                InteractionType.valueOf(json.getString("type")),
+                Instant.parse(json.getString("occurredAt")),
+                json.getInt("resourceNumber"),
+                json.optString("url", ""));
+    }
+
     public JSONObject toJson() {
         return new JSONObject().put("eventId", eventId).put("sourceUserId", sourceUserId)
                 .put("targetUserId", targetUserId).put("type", type.name()).put("weight", type.weight())
