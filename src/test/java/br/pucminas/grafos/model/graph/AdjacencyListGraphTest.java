@@ -1,8 +1,12 @@
 package br.pucminas.grafos.model.graph;
 
-import org.junit.jupiter.api.Disabled;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -13,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * representações sejam verificadas com os mesmos cenários.
  * A seção 7 cobre comportamentos específicos da lista.
  * A equivalência com a matriz fica em GraphEquivalenceTest.
- * A seção 8 documenta problemas conhecidos da AbstractGraph (T1.4).
+ * A seção 8 verifica conectividade fraca, completude direcionada e exportação Gephi.
  */
 public class AdjacencyListGraphTest {
 
@@ -32,15 +36,11 @@ public class AdjacencyListGraphTest {
     public void testCreateGraphValid() throws Exception {
         printHeader("Criação de grafo válido (N=1 e N=4)");
 
-        System.out.println("[INPUT] new AdjacencyListGraph(1)");
         AdjacencyListGraph g1 = new AdjacencyListGraph(1);
-        System.out.println("[OUTPUT] getVertexCount() = " + g1.getVertexCount() + ", getEdgeCount() = " + g1.getEdgeCount());
         assertEquals(1, g1.getVertexCount());
         assertEquals(0, g1.getEdgeCount());
 
-        System.out.println("[INPUT] new AdjacencyListGraph(4)");
         AdjacencyListGraph g4 = new AdjacencyListGraph(4);
-        System.out.println("[OUTPUT] getVertexCount() = " + g4.getVertexCount() + ", getEdgeCount() = " + g4.getEdgeCount());
         assertEquals(4, g4.getVertexCount());
         assertEquals(0, g4.getEdgeCount());
     }
@@ -51,9 +51,7 @@ public class AdjacencyListGraphTest {
         printHeader("Caso Extremo: Criação com 0 e vértices negativos");
 
         for (int n : new int[] {0, -1, -50}) {
-            System.out.println("[INPUT] new AdjacencyListGraph(" + n + ")");
             Exception ex = assertThrows(Exception.class, () -> new AdjacencyListGraph(n));
-            System.out.println("[OUTPUT] Exceção lançada: " + ex.getMessage());
             assertEquals(AbstractGraph.MSG5_EXCEPTION, ex.getMessage());
         }
     }
@@ -67,13 +65,7 @@ public class AdjacencyListGraphTest {
     public void testAddAndHasEdge() throws Exception {
         printHeader("Adição e Verificação de Aresta Direcionada (0 -> 1)");
         AdjacencyListGraph graph = new AdjacencyListGraph(3);
-
-        System.out.println("[INPUT] addEdge(0, 1)");
         graph.addEdge(0, 1);
-
-        System.out.println("[OUTPUT] hasEdge(0, 1) = " + graph.hasEdge(0, 1));
-        System.out.println("[OUTPUT] hasEdge(1, 0) = " + graph.hasEdge(1, 0) + " (deve ser false - grafo direcionado)");
-        System.out.println("[OUTPUT] getEdgeCount() = " + graph.getEdgeCount());
 
         assertTrue(graph.hasEdge(0, 1));
         assertFalse(graph.hasEdge(1, 0));
@@ -81,21 +73,19 @@ public class AdjacencyListGraphTest {
     }
 
     @Test
-    @DisplayName("Caso Extremo: Adicionar aresta duplicada deve lançar exceção e não alterar o grafo")
-    public void testAddDuplicateEdgeThrowsException() throws Exception {
-        printHeader("Caso Extremo: Adição de Aresta Duplicada");
+    @DisplayName("Idempotência: adicionar aresta repetida não duplica aresta nem reseta o peso")
+    public void testAddDuplicateEdgeIsIdempotent() throws Exception {
+        printHeader("Idempotência: Adição de Aresta Duplicada");
         AdjacencyListGraph graph = new AdjacencyListGraph(3);
 
-        System.out.println("[INPUT] 1ª chamada: addEdge(0, 1)");
         graph.addEdge(0, 1);
         graph.setEdgeWeight(0, 1, 4.5);
 
-        System.out.println("[INPUT] 2ª chamada: addEdge(0, 1) (duplicada)");
-        Exception ex = assertThrows(Exception.class, () -> graph.addEdge(0, 1));
-        System.out.println("[OUTPUT] Exceção lançada: " + ex.getMessage());
-        assertEquals(AbstractGraph.MSG3_EXCEPTION, ex.getMessage());
+        assertDoesNotThrow(() -> graph.addEdge(0, 1));
         assertEquals(1, graph.getEdgeCount());
-        assertEquals(4.5, graph.getEdgeWeight(0, 1), 0.0001, "a tentativa duplicada não deve resetar o peso");
+        assertEquals(4.5, graph.getEdgeWeight(0, 1), 0.0001, "a chamada repetida não deve resetar o peso");
+        assertEquals(1, graph.getVertexOutDegree(0));
+        assertEquals(1, graph.getVertexInDegree(1));
     }
 
     @Test
@@ -104,9 +94,7 @@ public class AdjacencyListGraphTest {
         printHeader("Caso Extremo: Bloqueio de Laços (u -> u)");
         AdjacencyListGraph graph = new AdjacencyListGraph(3);
 
-        System.out.println("[INPUT] addEdge(1, 1)");
         Exception ex = assertThrows(Exception.class, () -> graph.addEdge(1, 1));
-        System.out.println("[OUTPUT] Exceção lançada: " + ex.getMessage());
         assertEquals(AbstractGraph.MSG6_EXCEPTION, ex.getMessage());
         assertEquals(0, graph.getEdgeCount());
         assertFalse(graph.hasEdge(1, 1));
@@ -118,13 +106,8 @@ public class AdjacencyListGraphTest {
         printHeader("Remoção de Aresta Existente");
         AdjacencyListGraph graph = new AdjacencyListGraph(3);
         graph.addEdge(0, 2);
-        System.out.println("[INPUT] Criada aresta (0, 2). getEdgeCount() = " + graph.getEdgeCount());
-
-        System.out.println("[INPUT] removeEdge(0, 2)");
         graph.removeEdge(0, 2);
 
-        System.out.println("[OUTPUT] hasEdge(0, 2) = " + graph.hasEdge(0, 2));
-        System.out.println("[OUTPUT] getEdgeCount() = " + graph.getEdgeCount());
         assertFalse(graph.hasEdge(0, 2));
         assertEquals(0, graph.getEdgeCount());
     }
@@ -135,9 +118,7 @@ public class AdjacencyListGraphTest {
         printHeader("Caso Extremo: Remoção de Aresta Inexistente");
         AdjacencyListGraph graph = new AdjacencyListGraph(3);
 
-        System.out.println("[INPUT] removeEdge(0, 1) em grafo vazio");
         Exception ex = assertThrows(Exception.class, () -> graph.removeEdge(0, 1));
-        System.out.println("[OUTPUT] Exceção lançada: " + ex.getMessage());
         assertEquals(AbstractGraph.MSG4_EXCEPTION, ex.getMessage());
         assertEquals(0, graph.getEdgeCount());
     }
@@ -153,13 +134,8 @@ public class AdjacencyListGraphTest {
         AdjacencyListGraph graph = new AdjacencyListGraph(3);
         graph.addEdge(1, 2);
 
-        System.out.println("[INPUT] addEdge(1, 2)");
-        System.out.println("[OUTPUT] getEdgeWeight(1, 2) = " + graph.getEdgeWeight(1, 2) + " (padrão = 1.0)");
         assertEquals(AbstractGraph.DEFAULT_EDGE_WEIGHT, graph.getEdgeWeight(1, 2));
-
-        System.out.println("[INPUT] setEdgeWeight(1, 2, 7.85)");
         graph.setEdgeWeight(1, 2, 7.85);
-        System.out.println("[OUTPUT] getEdgeWeight(1, 2) = " + graph.getEdgeWeight(1, 2));
         assertEquals(7.85, graph.getEdgeWeight(1, 2), 0.0001);
     }
 
@@ -169,14 +145,10 @@ public class AdjacencyListGraphTest {
         printHeader("Caso Extremo: Pesos em Aresta Inexistente");
         AdjacencyListGraph graph = new AdjacencyListGraph(3);
 
-        System.out.println("[INPUT] getEdgeWeight(0, 1) inexistente");
         Exception exGet = assertThrows(Exception.class, () -> graph.getEdgeWeight(0, 1));
-        System.out.println("[OUTPUT] Exceção lançada: " + exGet.getMessage());
         assertEquals(AbstractGraph.MSG1_EXCEPTION, exGet.getMessage());
 
-        System.out.println("[INPUT] setEdgeWeight(0, 1, 5.0) inexistente");
         Exception exSet = assertThrows(Exception.class, () -> graph.setEdgeWeight(0, 1, 5.0));
-        System.out.println("[OUTPUT] Exceção lançada: " + exSet.getMessage());
         assertEquals(AbstractGraph.MSG1_EXCEPTION, exSet.getMessage());
     }
 
@@ -186,12 +158,8 @@ public class AdjacencyListGraphTest {
         printHeader("Pesos de Vértices: Padrão e Atualização");
         AdjacencyListGraph graph = new AdjacencyListGraph(3);
 
-        System.out.println("[OUTPUT] getVertexWeight(0) = " + graph.getVertexWeight(0) + " (padrão = 0.0)");
         assertEquals(AbstractGraph.DEFAULT_VERTEX_WEIGHT, graph.getVertexWeight(0));
-
-        System.out.println("[INPUT] setVertexWeight(0, 15.75)");
         graph.setVertexWeight(0, 15.75);
-        System.out.println("[OUTPUT] getVertexWeight(0) = " + graph.getVertexWeight(0));
         assertEquals(15.75, graph.getVertexWeight(0), 0.0001);
         assertEquals(AbstractGraph.DEFAULT_VERTEX_WEIGHT, graph.getVertexWeight(1), "outros vértices não são afetados");
     }
@@ -204,19 +172,12 @@ public class AdjacencyListGraphTest {
     @DisplayName("Cálculo de In-Degree e Out-Degree")
     public void testVertexDegrees() throws Exception {
         printHeader("Graus de Entrada (In) e Saída (Out)");
-        // Arestas: 0->1, 2->1, 3->1 (vértice 1 recebe 3) e 1->0, 1->2 (vértice 1 emite 2)
         AdjacencyListGraph graph = new AdjacencyListGraph(4);
         graph.addEdge(0, 1);
         graph.addEdge(2, 1);
         graph.addEdge(3, 1);
         graph.addEdge(1, 0);
         graph.addEdge(1, 2);
-
-        System.out.println("[INPUT] Arestas inseridas: (0->1), (2->1), (3->1), (1->0), (1->2)");
-        System.out.println("[OUTPUT] getVertexInDegree(1) = " + graph.getVertexInDegree(1));
-        System.out.println("[OUTPUT] getVertexOutDegree(1) = " + graph.getVertexOutDegree(1));
-        System.out.println("[OUTPUT] getVertexInDegree(0) = " + graph.getVertexInDegree(0));
-        System.out.println("[OUTPUT] getVertexOutDegree(0) = " + graph.getVertexOutDegree(0));
 
         assertEquals(3, graph.getVertexInDegree(1));
         assertEquals(2, graph.getVertexOutDegree(1));
@@ -235,10 +196,7 @@ public class AdjacencyListGraphTest {
         graph.addEdge(2, 1);
         assertEquals(2, graph.getVertexInDegree(1));
 
-        System.out.println("[INPUT] removeEdge(0, 1)");
         graph.removeEdge(0, 1);
-        System.out.println("[OUTPUT] getVertexInDegree(1) = " + graph.getVertexInDegree(1));
-        System.out.println("[OUTPUT] getVertexOutDegree(0) = " + graph.getVertexOutDegree(0));
         assertEquals(1, graph.getVertexInDegree(1));
         assertEquals(0, graph.getVertexOutDegree(0));
     }
@@ -251,34 +209,28 @@ public class AdjacencyListGraphTest {
     @DisplayName("Casos Extremos de Fronteira: Índices negativos ou maiores/iguais a numVertex")
     public void testBoundaryVertexIndices() throws Exception {
         printHeader("Casos Extremos: Acesso com Índices Fora dos Limites (< 0 ou >= N)");
-        AdjacencyListGraph graph = new AdjacencyListGraph(3); // índices válidos: 0, 1, 2
+        AdjacencyListGraph graph = new AdjacencyListGraph(3);
 
-        System.out.println("[INPUT] hasVertex(-1) e hasVertex(3) com N=3");
         assertFalse(graph.hasVertex(-1));
         assertFalse(graph.hasVertex(3));
         assertTrue(graph.hasVertex(0));
         assertTrue(graph.hasVertex(2));
 
-        System.out.println("[INPUT] addEdge(-1, 0), addEdge(0, 3), hasEdge(-1, 2), removeEdge(0, 5)");
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.addEdge(-1, 0)).getMessage());
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.addEdge(0, 3)).getMessage());
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.hasEdge(-1, 2)).getMessage());
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.removeEdge(0, 5)).getMessage());
-
-        System.out.println("[INPUT] getEdgeWeight(0, 3), setEdgeWeight(3, 0, 1.0)");
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.getEdgeWeight(0, 3)).getMessage());
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.setEdgeWeight(3, 0, 1.0)).getMessage());
-
-        System.out.println("[INPUT] getVertexInDegree(5), getVertexOutDegree(-1)");
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.getVertexInDegree(5)).getMessage());
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.getVertexOutDegree(-1)).getMessage());
-
-        System.out.println("[INPUT] getVertexWeight(3), setVertexWeight(-2, 10.0)");
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.getVertexWeight(3)).getMessage());
         assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.setVertexWeight(-2, 10.0)).getMessage());
+        assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.isDivergent(-1, 0, 0, 1)).getMessage());
+        assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.isConvergent(0, 1, 3, 1)).getMessage());
+        assertEquals(AbstractGraph.MSG2_EXCEPTION, assertThrows(Exception.class, () -> graph.isIncident(0, 1, 3)).getMessage());
 
         assertEquals(0, graph.getEdgeCount(), "operações inválidas não podem alterar o grafo");
-        System.out.println("[OUTPUT] Todas as operações com índices fora de [0, N-1] lançaram exceção corretamente.");
     }
 
     // -------------------------------------------------------------
@@ -297,28 +249,29 @@ public class AdjacencyListGraphTest {
         graph.addEdge(0, 2);
         assertFalse(graph.isEmptyGraph());
 
-        System.out.println("[OUTPUT] isSuccessor(0, 1) = " + graph.isSuccessor(0, 1));
-        System.out.println("[OUTPUT] isPredecessor(1, 0) = " + graph.isPredecessor(1, 0));
+        // Seção 2.4: isSuccessor(u,v) e isPredecessor(u,v) retornam true quando existe u -> v
         assertTrue(graph.isSuccessor(0, 1));
         assertFalse(graph.isSuccessor(1, 0));
-        assertTrue(graph.isPredecessor(1, 0));
-        assertFalse(graph.isPredecessor(0, 1));
+        assertTrue(graph.isPredecessor(0, 1));
+        assertFalse(graph.isPredecessor(1, 0));
 
-        // Divergência: 0->1 e 0->2 partem do mesmo vértice
-        System.out.println("[OUTPUT] isDivergent(0, 1, 0, 2) = " + graph.isDivergent(0, 1, 0, 2));
+        // Divergência: 0->1 e 0->2 partem do mesmo vértice e ambas existem
         assertTrue(graph.isDivergent(0, 1, 0, 2));
+        assertFalse(graph.isDivergent(0, 1, 0, 3), "(0,3) não existe");
+        assertFalse(graph.isDivergent(0, 1, 0, 1), "mesma aresta");
 
-        // Convergência: 0->2 e 1->2 chegam no mesmo vértice
+        // Convergência: 0->2 e 1->2 chegam no mesmo vértice e ambas existem
         graph.addEdge(1, 2);
-        System.out.println("[OUTPUT] isConvergent(0, 2, 1, 2) = " + graph.isConvergent(0, 2, 1, 2));
         assertTrue(graph.isConvergent(0, 2, 1, 2));
         assertFalse(graph.isConvergent(0, 1, 0, 2), "0->1 e 0->2 não chegam ao mesmo vértice");
         assertFalse(graph.isDivergent(0, 2, 1, 2), "0->2 e 1->2 não partem do mesmo vértice");
+        assertFalse(graph.isConvergent(0, 2, 3, 2), "(3,2) não existe");
 
-        // Incidência
+        // Incidência: exige aresta existente
         assertTrue(graph.isIncident(0, 1, 0));
         assertTrue(graph.isIncident(0, 1, 1));
         assertFalse(graph.isIncident(0, 1, 3));
+        assertFalse(graph.isIncident(2, 3, 2), "(2,3) não existe");
     }
 
     // -------------------------------------------------------------
@@ -333,7 +286,6 @@ public class AdjacencyListGraphTest {
         graph.addEdge(0, 1);
         graph.addEdge(0, 2);
 
-        System.out.println("[INPUT] addEdge(0, 1), addEdge(0, 2)");
         assertEquals(2, graph.getVertexOutDegree(0));
         assertEquals(0, graph.getVertexOutDegree(1));
         assertEquals(0, graph.getVertexOutDegree(2));
@@ -341,7 +293,6 @@ public class AdjacencyListGraphTest {
         assertFalse(graph.hasEdge(1, 0));
         assertFalse(graph.hasEdge(2, 0));
         assertFalse(graph.hasEdge(0, 3));
-        System.out.println("[OUTPUT] Apenas a lista do vértice 0 foi alterada.");
     }
 
     @Test
@@ -356,7 +307,6 @@ public class AdjacencyListGraphTest {
         graph.setEdgeWeight(0, 1, 2.0);
         graph.setEdgeWeight(0, 2, 5.0);
 
-        System.out.println("[INPUT] pesos: (0->1)=2.0, (0->2)=5.0, (1->2) mantido no padrão");
         assertEquals(2.0, graph.getEdgeWeight(0, 1), 0.0001);
         assertEquals(5.0, graph.getEdgeWeight(0, 2), 0.0001);
         assertEquals(AbstractGraph.DEFAULT_EDGE_WEIGHT, graph.getEdgeWeight(1, 2), 0.0001);
@@ -370,11 +320,9 @@ public class AdjacencyListGraphTest {
         graph.addEdge(0, 1);
         graph.setEdgeWeight(0, 1, 9.0);
 
-        System.out.println("[INPUT] removeEdge(0, 1) e depois addEdge(0, 1)");
         graph.removeEdge(0, 1);
         graph.addEdge(0, 1);
 
-        System.out.println("[OUTPUT] getEdgeWeight(0, 1) = " + graph.getEdgeWeight(0, 1));
         assertEquals(AbstractGraph.DEFAULT_EDGE_WEIGHT, graph.getEdgeWeight(0, 1), 0.0001);
         assertEquals(1, graph.getEdgeCount());
     }
@@ -389,9 +337,10 @@ public class AdjacencyListGraphTest {
             graph.addEdge(i, (i + 1) % n);
         }
 
-        System.out.println("[OUTPUT] getVertexCount() = " + graph.getVertexCount() + ", getEdgeCount() = " + graph.getEdgeCount());
         assertEquals(n, graph.getVertexCount());
         assertEquals(n, graph.getEdgeCount());
+        assertTrue(graph.isConnected());
+        assertFalse(graph.isCompleteGraph());
         for (int i = 0; i < n; i++) {
             assertTrue(graph.hasEdge(i, (i + 1) % n));
             assertFalse(graph.hasEdge((i + 1) % n, i));
@@ -401,12 +350,10 @@ public class AdjacencyListGraphTest {
     }
 
     // -------------------------------------------------------------
-    // 8. Problemas conhecidos da AbstractGraph (T1.4)
-    //    Desativados para não quebrar o build; reative ao corrigir a T1.4.
+    // 8. Conectividade fraca, completude direcionada e Gephi (T1.4 / T2.1)
     // -------------------------------------------------------------
 
     @Test
-    @Disabled("T1.4: isConnected() compara só edgeCount >= n-1 e não percorre o grafo")
     @DisplayName("isConnected: grafo com dois componentes não deve ser considerado conectado")
     public void testIsConnectedDetectsTwoComponents() throws Exception {
         AdjacencyListGraph graph = new AdjacencyListGraph(4);
@@ -417,7 +364,7 @@ public class AdjacencyListGraphTest {
     }
 
     @Test
-    @DisplayName("isConnected: cadeia 0->1->2->3 é fracamente conectada (orientação ignorada)")
+    @DisplayName("isConnected: cadeia 0->1<-2->3 é fracamente conectada (orientação ignorada)")
     public void testIsConnectedWeakChain() throws Exception {
         AdjacencyListGraph graph = new AdjacencyListGraph(4);
         graph.addEdge(0, 1);
@@ -427,7 +374,6 @@ public class AdjacencyListGraphTest {
     }
 
     @Test
-    @Disabled("T1.4: isCompleteGraph() compara com n*n/2; completo direcionado tem n*(n-1) arestas")
     @DisplayName("isCompleteGraph: todas as arestas (u,v) e (v,u) entre vértices distintos")
     public void testIsCompleteGraphDirected() throws Exception {
         AdjacencyListGraph complete = new AdjacencyListGraph(3);
@@ -446,5 +392,25 @@ public class AdjacencyListGraphTest {
         incomplete.addEdge(1, 2);
         incomplete.addEdge(2, 1);
         assertFalse(incomplete.isCompleteGraph());
+    }
+
+    @Test
+    @DisplayName("exportToGEPHI gera GEXF 1.3 válido com pesos e direções")
+    public void testExportToGephi(@TempDir Path tempDir) throws Exception {
+        AdjacencyListGraph graph = new AdjacencyListGraph(2);
+        graph.setVertexWeight(1, 3.25);
+        graph.addEdge(0, 1);
+        graph.setEdgeWeight(0, 1, 6.0);
+
+        Path output = tempDir.resolve("list.gexf");
+        graph.exportToGEPHI(output.toString(), Map.of(0, "devA", 1, "devB"));
+
+        String xml = Files.readString(output);
+        assertTrue(xml.contains("<gexf xmlns=\"http://gexf.net/1.3\" version=\"1.3\">"));
+        assertTrue(xml.contains("defaultedgetype=\"directed\""));
+        assertTrue(xml.contains("id=\"0\" label=\"devA\""));
+        assertTrue(xml.contains("id=\"1\" label=\"devB\""));
+        assertTrue(xml.contains("value=\"3.25\""));
+        assertTrue(xml.contains("source=\"0\" target=\"1\" weight=\"6.0\""));
     }
 }

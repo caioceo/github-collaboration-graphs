@@ -1,17 +1,21 @@
 package br.pucminas.grafos.model.graph;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.Callable;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Verifica que AdjacencyMatrixGraph e AdjacencyListGraph têm comportamento
  * externo equivalente (enunciado, seção 2.1): mesmas respostas, mesmos
- * contadores e mesmas exceções para as mesmas operações.
+ * contadores, mesmas exceções e mesma exportação GEXF para as mesmas operações.
  */
 public class GraphEquivalenceTest {
 
@@ -21,11 +25,6 @@ public class GraphEquivalenceTest {
         System.out.println("==================================================");
     }
 
-    // -------------------------------------------------------------
-    // Equivalência entre AdjacencyMatrixGraph e AdjacencyListGraph
-    // -------------------------------------------------------------
-
-    /** Executa a operação e devolve o resultado como texto (ou a mensagem da exceção). */
     private static String outcome(Callable<?> operation) {
         try {
             return "OK:" + operation.call();
@@ -38,6 +37,8 @@ public class GraphEquivalenceTest {
         assertEquals(matrix.getVertexCount(), list.getVertexCount());
         assertEquals(matrix.getEdgeCount(), list.getEdgeCount());
         assertEquals(matrix.isEmptyGraph(), list.isEmptyGraph());
+        assertEquals(matrix.isConnected(), list.isConnected());
+        assertEquals(matrix.isCompleteGraph(), list.isCompleteGraph());
         for (int u = 0; u < n; u++) {
             assertEquals(matrix.getVertexInDegree(u), list.getVertexInDegree(u), "grau de entrada de " + u);
             assertEquals(matrix.getVertexOutDegree(u), list.getVertexOutDegree(u), "grau de saída de " + u);
@@ -49,37 +50,51 @@ public class GraphEquivalenceTest {
                 if (matrix.hasEdge(u, v)) {
                     assertEquals(matrix.getEdgeWeight(u, v), list.getEdgeWeight(u, v), 0.0001, "peso de (" + u + "," + v + ")");
                 }
+                for (int x = 0; x < n; x++) {
+                    assertEquals(matrix.isIncident(u, v, x), list.isIncident(u, v, x),
+                            "isIncident(" + u + "," + v + "," + x + ")");
+                }
             }
         }
     }
 
     @Test
-    @DisplayName("Equivalência: mesma sequência fixa de operações gera o mesmo estado nas duas representações")
-    public void testEquivalenceFixedSequence() throws Exception {
-        printHeader("Equivalência Matriz x Lista: sequência fixa");
+    @DisplayName("Equivalência: mesma sequência fixa de operações gera o mesmo estado e GEXF idêntico")
+    public void testEquivalenceFixedSequence(@TempDir Path tempDir) throws Exception {
+        printHeader("Equivalência Matriz x Lista: sequência fixa + GEXF");
         int n = 5;
         AdjacencyMatrixGraph matrix = new AdjacencyMatrixGraph(n);
         AdjacencyListGraph list = new AdjacencyListGraph(n);
 
         int[][] edges = {{0, 1}, {0, 2}, {1, 2}, {2, 0}, {3, 4}, {4, 3}, {1, 3}};
         for (int[] e : edges) {
-            System.out.println("[INPUT] addEdge(" + e[0] + ", " + e[1] + ") nas duas representações");
             matrix.addEdge(e[0], e[1]);
             list.addEdge(e[0], e[1]);
         }
+        // Chamada repetida (idempotência)
+        matrix.addEdge(0, 2);
+        list.addEdge(0, 2);
+
         matrix.setEdgeWeight(0, 2, 3.5);
         list.setEdgeWeight(0, 2, 3.5);
         matrix.setVertexWeight(4, 8.0);
         list.setVertexWeight(4, 8.0);
         assertSameState(matrix, list, n);
+        assertEquals(matrix.isDivergent(0, 1, 0, 2), list.isDivergent(0, 1, 0, 2));
+        assertEquals(matrix.isConvergent(0, 2, 1, 2), list.isConvergent(0, 2, 1, 2));
 
-        System.out.println("[INPUT] removeEdge(0, 1) e removeEdge(4, 3) nas duas representações");
+        Path gexfMatrix = tempDir.resolve("matrix.gexf");
+        Path gexfList = tempDir.resolve("list.gexf");
+        Map<Integer, String> labels = Map.of(0, "u0", 1, "u1", 2, "u2", 3, "u3", 4, "u4");
+        matrix.exportToGEPHI(gexfMatrix.toString(), labels);
+        list.exportToGEPHI(gexfList.toString(), labels);
+        assertEquals(Files.readString(gexfMatrix), Files.readString(gexfList));
+
         matrix.removeEdge(0, 1);
         list.removeEdge(0, 1);
         matrix.removeEdge(4, 3);
         list.removeEdge(4, 3);
         assertSameState(matrix, list, n);
-        System.out.println("[OUTPUT] Estados idênticos: arestas, pesos, graus e predicados.");
     }
 
     @Test
@@ -105,8 +120,10 @@ public class GraphEquivalenceTest {
         assertEquals(outcome(() -> matrix.getVertexOutDegree(-1)), outcome(() -> list.getVertexOutDegree(-1)));
         assertEquals(outcome(() -> matrix.getVertexWeight(3)), outcome(() -> list.getVertexWeight(3)));
         assertEquals(outcome(() -> { matrix.setVertexWeight(-1, 1.0); return null; }), outcome(() -> { list.setVertexWeight(-1, 1.0); return null; }));
+        assertEquals(outcome(() -> matrix.isDivergent(-1, 0, 0, 1)), outcome(() -> list.isDivergent(-1, 0, 0, 1)));
+        assertEquals(outcome(() -> matrix.isConvergent(0, 1, 0, 3)), outcome(() -> list.isConvergent(0, 1, 0, 3)));
+        assertEquals(outcome(() -> matrix.isIncident(0, 1, 3)), outcome(() -> list.isIncident(0, 1, 3)));
         assertEquals(outcome(() -> new AdjacencyMatrixGraph(0)), outcome(() -> new AdjacencyListGraph(0)).replace("AdjacencyListGraph", "AdjacencyMatrixGraph"));
-        System.out.println("[OUTPUT] Mesmas mensagens de exceção em todos os casos inválidos.");
     }
 
     @Test
@@ -120,7 +137,7 @@ public class GraphEquivalenceTest {
 
         for (int step = 0; step < 3000; step++) {
             int op = rnd.nextInt(6);
-            int u = rnd.nextInt(n + 2) - 1; // inclui -1 e n (inválidos)
+            int u = rnd.nextInt(n + 2) - 1;
             int v = rnd.nextInt(n + 2) - 1;
             double w = rnd.nextInt(100) / 4.0;
 
@@ -156,6 +173,5 @@ public class GraphEquivalenceTest {
         }
 
         assertSameState(matrix, list, n);
-        System.out.println("[OUTPUT] 3000 operações executadas sem divergência. Arestas finais: " + list.getEdgeCount());
     }
 }
