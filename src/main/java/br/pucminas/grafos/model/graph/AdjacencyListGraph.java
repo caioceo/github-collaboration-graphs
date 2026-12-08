@@ -1,70 +1,96 @@
 package br.pucminas.grafos.model.graph;
+
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Map;
 
-
-import java.util.*;
-
-import br.pucminas.grafos.model.graph.AdjacencyListGraph.No.ListNo; 
-
+/** Grafo simples direcionado e ponderado representado por listas/mapas de adjacência (T1.3). */
 public class AdjacencyListGraph extends AbstractGraph {
-    private List<Map<Integer, Double>> list; // lista de adjacencia com mapa V_adjacente -> Peso para cada vertice da lista
-        } 
 
-    public ListNo [] adjacencyList;
-    
-    public AdjacencyListGraph(int numVertex){
-        super(numVertex);
-        this.adjacencyList = new ListNo[numVertex];
-    }
+    private final List<Map<Integer, Double>> list;
+    private final int[] inDegrees;
 
-    public class No{
-        public int edgeWeight;
-        public int vertex;
-        public No prox;
-
-        public No(int edgeWeight, int vertex){
-            this.edgeWeight = edgeWeight;
-            this.vertex = vertex;
-            this.prox = null; 
-        }
-    }
-
-    public class  ListNo {
-        public No top;
-    public AdjacencyListGraph(int numVertices) {
+    public AdjacencyListGraph(int numVertices) throws Exception {
         super(numVertices);
-        list = new ArrayList<>(); // Inicializa a lista de adjacência vazia
+        this.list = new ArrayList<>(numVertices);
+        this.inDegrees = new int[numVertices];
         for (int i = 0; i < numVertices; i++) {
-            list.add(new HashMap<>()); // Inicializa um mapa V_adjacente -> Peso para cada vertice da lista
-        } 
-    }   
-
-    @Override
-    protected boolean containsEdge(int u, int v) {
-        return list.get(u).containsKey(v); 
-    }
-
-    @Override
-    protected void insertEdge(int u, int v, double weight) {
-        list.get(u).put(v, weight);}
-
-    @Override
-    protected void deleteEdge(int u, int v) {
-        list.get(u).remove(v);
-    }
-
-        public ListNo(int edgeWeight, int vertex){
-            this.top= new No(edgeWeight, vertex);
+            this.list.add(new HashMap<>());
         }
     }
 
-    @Override 
-    public int getVertexInDegree(int u)throws Exception{
-        if hasVertex(u)
-    };
-    public int getVertexOutDegree(int u)throws Exception{return 0;};    
-  
+    @Override
+    public boolean hasEdge(int u, int v) throws Exception {
+        validateVertex(u);
+        validateVertex(v);
+        return list.get(u).containsKey(v);
+    }
+
+    @Override
+    public void addEdge(int u, int v) throws Exception {
+        validateVertex(u);
+        validateVertex(v);
+        if (u == v) {
+            throw new IllegalArgumentException(MSG6_EXCEPTION);
+        }
+        if (list.get(u).containsKey(v)) {
+            return; // Idempotente: não duplica aresta nem altera o peso existente
+        }
+        list.get(u).put(v, DEFAULT_EDGE_WEIGHT);
+        this.edgeCount++;
+        this.inDegrees[v]++;
+    }
+
+    @Override
+    public void removeEdge(int u, int v) throws Exception {
+        validateVertex(u);
+        validateVertex(v);
+        if (!list.get(u).containsKey(v)) {
+            throw new IllegalArgumentException(MSG4_EXCEPTION);
+        }
+        list.get(u).remove(v);
+        this.edgeCount--;
+        this.inDegrees[v]--;
+    }
+
+    @Override
+    public double getEdgeWeight(int u, int v) throws Exception {
+        validateVertex(u);
+        validateVertex(v);
+        Double weight = list.get(u).get(v);
+        if (weight == null) {
+            throw new IllegalArgumentException(MSG1_EXCEPTION);
+        }
+        return weight;
+    }
+
+    @Override
+    public void setEdgeWeight(int u, int v, double w) throws Exception {
+        validateVertex(u);
+        validateVertex(v);
+        if (!list.get(u).containsKey(v)) {
+            throw new IllegalArgumentException(MSG1_EXCEPTION);
+        }
+        list.get(u).put(v, w);
+    }
+
+    @Override
+    public int getVertexInDegree(int u) throws Exception {
+        validateVertex(u);
+        return this.inDegrees[u];
+    }
+
+    @Override
+    public int getVertexOutDegree(int u) throws Exception {
+        validateVertex(u);
+        return list.get(u).size();
+    }
+
+    @Override
+    public List<Integer> getOutNeighbors(int u) throws Exception {
+        validateVertex(u);
+        return Collections.unmodifiableList(new ArrayList<>(list.get(u).keySet()));
+    }
 }
