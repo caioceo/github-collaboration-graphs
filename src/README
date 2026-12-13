@@ -1,0 +1,277 @@
+# Dependências e Autoria no Repositório opencode
+
+Projeto prático da disciplina de Teoria de Grafos e Computabilidade da Pontifícia Universidade Católica de Minas Gerais (PUC Minas), 2026/2. O enunciado completo está em [`docs/enunciado.pdf`](docs/enunciado.pdf).
+
+---
+
+## Visão Geral do Projeto
+
+O trabalho é uma ferramenta orientada a objetos dividida em duas etapas integradas:
+1. **Etapa 1:** biblioteca em Java para grafos simples, direcionados e ponderados, com uma API comum implementada por matriz e por lista de adjacência.
+2. **Etapa 2:** análise histórica do repositório [anomalyco/opencode](https://github.com/anomalyco/opencode), construída sobre a biblioteca da Etapa 1, sem bibliotecas prontas de grafos.
+
+### Análise da Etapa 2
+
+A partir do histórico completo do git, o grafo de dependências entre os arquivos TypeScript do opencode é reconstruído commit a commit:
+
+- **Vértices:** arquivos `.ts`/`.tsx` de produção. Ficam de fora os testes, os arquivos de declaração (`.d.ts`) e os ambientes de teste.
+- **Arestas:** `A → B` quando `A` importa `B`. Os imports são resolvidos como o TypeScript resolve (`moduleResolution: bundler`, `paths` do tsconfig, pacotes do workspace). Uma dependência só de tipos (`import type`) é marcada como tal.
+- **Autoria:** o dono de cada linha em cada momento, calculado de forma incremental, como um `git blame` ao longo da história. Commits de automação (formatação e geração de código) não transferem a posse das linhas.
+
+Perguntas respondidas:
+
+| Pergunta | Como |
+|---|---|
+| Quais arquivos são essenciais? | PageRank no grafo de dependências, a cada commit da linha principal |
+| Quem é responsável por eles? | Donos das linhas desses arquivos em cada momento |
+| Há dependências circulares? Quem as criou ou desfez, e quando? | Tarjan (componentes fortemente conectados) e o commit que fechou ou quebrou cada ciclo |
+
+As identidades (e-mail do commit → login do GitHub) são resolvidas pela API REST do GitHub.
+
+---
+
+## Como executar
+
+Pré-requisitos:
+- JDK 21. O Maven não precisa estar instalado: o projeto usa o Maven Wrapper (`mvnw` / `mvnw.cmd`).
+- Git no `PATH`.
+- Um clone **completo** (sem `--depth`) do opencode ao lado deste projeto:
+  ```bash
+  git clone https://github.com/anomalyco/opencode.git ../opencode
+  ```
+- Para a etapa de identidades: um token do GitHub (só leitura de repositórios públicos) no arquivo `.env`. Copie `.env.example` para `.env` e preencha `GITHUB_TOKEN`. O `.env` está no `.gitignore` e nunca deve ser commitado.
+
+Execute os comandos a partir da raiz do repositório. Os exemplos estão em PowerShell; no Linux, no macOS ou no Git Bash, troque `.\mvnw` por `./mvnw` e `..\opencode` por `../opencode`.
+
+### Biblioteca (Etapa 1)
+
+```powershell
+.\mvnw compile                 # compilar
+.\mvnw test                    # testes unitários (JUnit 5)
+.\mvnw -q compile exec:java "-Dexec.mainClass=br.pucminas.grafos.demo.GraphLibraryDemo"
+```
+
+### Análise do opencode (Etapa 2)
+
+São quatro passos, nesta ordem. Cada um lê o que o anterior gravou em `data/processed/`.
+
+**1. Linha do tempo do grafo** (alguns minutos): reconstrói os arquivos, as dependências e quando cada uma surgiu ou sumiu.
+
+```powershell
+.\mvnw -q compile exec:java "-Dexec.mainClass=br.pucminas.grafos.cli.CodeTimelineMain" "-Dexec.args=--repo ..\opencode --output data/processed --verify 5"
+```
+
+Gera `code-commits.csv`, `code-files.csv` e `code-edges.csv`. Com `--verify 5`, o estado incremental é conferido, em 5 commits, contra um cálculo feito do zero.
+
+**2. Análise** (alguns minutos): PageRank e ciclos a cada commit da linha principal, e donos dos arquivos do topo.
+
+```powershell
+.\mvnw -q compile exec:java "-Dexec.mainClass=br.pucminas.grafos.cli.CodeAnalysisMain" "-Dexec.args=--data data/processed --repo ..\opencode --verify 5"
+```
+
+Gera `pagerank-history.csv`, `cycle-events.csv`, `cycles-head.csv` e `pagerank-owners.csv`. Com `--verify 5`, a detecção de ciclos é conferida contra o Tarjan em 5 commits.
+
+**3. Identidades** (cerca de 20 min na primeira vez; usa o token): troca os e-mails dos commits pelos logins do GitHub.
+
+```powershell
+.\mvnw -q compile exec:java "-Dexec.mainClass=br.pucminas.grafos.cli.IdentityMain" "-Dexec.args=--repo ..\opencode --data data/processed --github anomalyco/opencode --raw data/raw/identidades"
+```
+
+Gera `identities.csv` e `pr-integrators.csv`, e acrescenta as colunas de login aos CSV anteriores. As respostas da API ficam em cache em `data/raw/identidades`: se a execução parar, rodar o mesmo comando continua de onde parou.
+
+**4. Exportação para o Gephi** (cerca de 1 min):
+
+```powershell
+.\mvnw -q compile exec:java "-Dexec.mainClass=br.pucminas.grafos.cli.GephiExportMain" "-Dexec.args=--data data/processed --output data/gephi --repo ..\opencode"
+```
+
+Gera em `data/gephi/`:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `code-graph-head.gexf` | Grafo de dependências no último commit, com PageRank, ciclos e dono principal de cada arquivo |
+| `code-graph-dynamic.gexf` | Grafo de dependências ao longo do histórico (linha do tempo) |
+| `authorship-dynamic.gexf` | Autoria ao longo do histórico: arquivo → usuário, com o peso igual às linhas que o usuário possui |
+
+### Verificações independentes (opcionais)
+
+```powershell
+# Autoria incremental contra o git blame real, em amostras de arquivos e momentos
+.\mvnw -q compile exec:java "-Dexec.mainClass=br.pucminas.grafos.cli.OwnershipVerificationMain" "-Dexec.args=--repo ..\opencode --sample 300 --snapshots 10"
+
+# Resolução de imports contra o próprio compilador TypeScript (requer Node.js)
+.\mvnw -q compile exec:java "-Dexec.mainClass=br.pucminas.grafos.cli.ImportResolutionDumpMain" "-Dexec.args=--repo ..\opencode --output resolucoes.tsv"
+cd tools/ts-reference; npm install; node check.js ..\..\..\opencode ..\..\resolucoes.tsv
+```
+
+### Arquivos gerados
+
+`data/raw/` e `data/processed/` estão no `.gitignore`: são grandes (o `pagerank-history.csv` passa de 100 MB) e são recriados pelos comandos acima. Os arquivos `.gexf` de `data/gephi/` também podem ser recriados a qualquer momento.
+
+### Decisões de Implementação da Biblioteca (Etapa 1 - T2.3)
+
+- **Índices e pesos iniciais:** vértices numerados de `0` a `numVertices - 1`, peso inicial de vértice `0.0` (`DEFAULT_VERTEX_WEIGHT`) e peso inicial de aresta `1.0` (`DEFAULT_EDGE_WEIGHT`).
+- **Grafo simples e idempotência:** laços `(u, u)` lançam exceção; chamadas repetidas a `addEdge(u, v)` são idempotentes (não duplicam a aresta nem sobrescrevem o peso atual).
+- **Sucessor e predecessor (§2.4):** `isSuccessor(u, v)` e `isPredecessor(u, v)` retornam `true` quando existe a aresta direcionada `u -> v`.
+- **Predicados estruturais:** `isDivergent`, `isConvergent` e `isIncident` validam os índices de todos os vértices (lançando exceção para índices inválidos) e exigem que as arestas consultadas existam no grafo.
+- **Conectividade e completude:** `isConnected()` verifica conectividade fraca por busca em largura (BFS) ignorando a orientação das arestas; `isCompleteGraph()` exige `n * (n - 1)` arestas direcionadas entre todos os pares distintos.
+- **Exportação para Gephi (`T2.1`):** `exportToGEPHI(String path)` gera arquivo **GEXF 1.3** (`defaultedgetype="directed"`), preservando direções, pesos de arestas e atributo `weight` dos vértices.
+- **Isolamento da biblioteca:** `model/graph` e `demo/` não possuem dependências externas nem importam pacotes da Etapa 2.
+
+---
+
+## Estrutura do repositório
+
+```
+.
+├── pom.xml                      # build Maven (JUnit 5 e org.json; sem bibliotecas de grafos)
+├── mvnw / mvnw.cmd / .mvn/      # Maven Wrapper
+├── .env.example                 # modelo do token do GitHub
+├── data/
+│   ├── raw/                     # cache das respostas da API do GitHub (fora do git)
+│   ├── processed/               # CSV da análise (fora do git)
+│   └── gephi/                   # grafos exportados (.gexf)
+├── docs/
+│   ├── enunciado.pdf            # enunciado do trabalho
+│   └── artigo.tex               # relatório no modelo SBC
+├── tools/ts-reference/          # conferência da resolução de imports com o compilador TypeScript
+└── src/
+    ├── main/java/br/pucminas/grafos/
+    │   ├── Main.java
+    │   ├── demo/                # programa de demonstração da biblioteca (Etapa 1)
+    │   ├── model/
+    │   │   ├── graph/           # biblioteca: AbstractGraph, AdjacencyMatrixGraph, AdjacencyListGraph
+    │   │   ├── algorithms/      # PageRank, Tarjan e caminho mínimo (BFS)
+    │   │   └── github/          # entidades da coleta pela API do GitHub
+    │   ├── codeanalysis/        # leitura do git, autoria das linhas, imports, linha do tempo e exportação
+    │   ├── controller/          # cliente da API do GitHub e construção dos grafos de usuários
+    │   └── cli/                 # comandos de linha de comando de cada passo
+    └── test/
+        ├── java/br/pucminas/grafos/   # mesma árvore de pacotes do main
+        └── resources/                 # dados de exemplo para os testes
+```
+
+Regra de dependência: `model/graph` não importa nada dos outros pacotes. É a biblioteca da Etapa 1 e precisa funcionar sozinha. O restante do projeto usa a biblioteca, nunca o contrário.
+
+---
+
+## Equipe e Responsabilidades
+
+* **Membro 1**: abstrações base, exportação para Gephi e Algoritmo 1 da literatura.
+* **Membro 2**: representação em matriz, programa de demonstração e Algoritmo 2 da literatura.
+* **Membro 3**: representação em lista, persistência local dos dados e exportações Gephi.
+* **Membro 4**: verificações estruturais dos grafos, mapeamento de índices inteiros e CLI final.
+* **Membro 5**: testes unitários, construção dos grafos ponderados e redação do relatório SBC.
+
+---
+
+## Regras de Versionamento e Fluxo Git
+
+O histórico precisa deixar claras as contribuições individuais, porque ele pode ser usado na avaliação.
+
+### 1. Nomenclatura de Branches
+* `main`: só código estável, testado e pronto para entrega. Commits diretos são proibidos.
+* `dev`: branch de integração das funcionalidades.
+* Branches de trabalho saem da `dev`:
+  * `feat/<nome-da-funcionalidade>`: novas classes, métodos ou scripts.
+  * `fix/<descricao-do-bug>`: correção de defeitos.
+  * `test/<componente>`: criação ou expansão de testes JUnit.
+  * `docs/<secao>`: documentação ou artigo em LaTeX.
+
+### 2. Padrão de Commits (Conventional Commits)
+* `feat:` nova funcionalidade na biblioteca, análise ou CLI.
+* `fix:` correção de bugs.
+* `test:` testes unitários.
+* `docs:` documentação ou relatório LaTeX.
+* `refactor:` mudança de código sem alterar o comportamento externo.
+* `build:` configuração de build e dependências.
+
+### 3. Regras de Pull Request (PR) e Revisão de Código
+* **Destino:** todo PR aponta para a `dev`. Só a `dev` abre PR para a `main`, na entrega de cada etapa.
+* **Identificação:** título e descrição citam a tarefa (exemplo: "Resolve T1.2").
+* **Aprovação:** pelo menos 1 colega do grupo revisa e aprova antes do merge.
+* **Compilação e testes:** nenhum PR entra se a compilação falhar ou se algum teste falhar.
+* **Restrição acadêmica:** é proibido usar bibliotecas prontas de grafos (JGraphT, NetworkX e similares). O revisor deve rejeitar PRs que descumpram essa regra.
+
+---
+
+## Planejamento em Sprints e Distribuição de Tarefas
+
+O desenvolvimento está dividido em 4 sprints, com dificuldade Fácil, Média, Difícil ou Muito Difícil.
+
+### Sprint 1: Biblioteca de Grafos Base (Etapa 1 - Parte A)
+**Meta:** API base, restrições e as duas representações em memória.
+* [x] **T1.1 (Model):** classe abstrata `AbstractGraph` com validação de índices, pesos padrão e métodos abstratos.
+  * Dificuldade: Média
+  * Responsável: Membro 1
+* [x] **T1.2 (Model):** classe `AdjacencyMatrixGraph` com arestas direcionadas, laços proibidos e pesos.
+  * Dificuldade: Média
+  * Responsável: Membro 2
+* [x] **T1.3 (Model):** classe `AdjacencyListGraph` com listas/mapas, pesos e idempotência.
+  * Dificuldade: Média
+  * Responsável: Membro 3
+* [x] **T1.4 (Model):** `isConnected()` (conectividade fraca), `isEmptyGraph()`, `isCompleteGraph()`, convergência, divergência e incidência.
+  * Dificuldade: Difícil
+  * Responsável: Membro 4
+* [x] **T1.5 (Test):** testes JUnit de criação, laços inválidos, exceções e equivalência de comportamento entre matriz e lista.
+  * Dificuldade: Difícil
+  * Responsável: Membro 5
+
+---
+
+### Sprint 2: Exportação Gephi e Demonstração da Biblioteca (Etapa 1 - Parte B)
+**Meta:** fechar os entregáveis da Etapa 1.
+* [x] **T2.1 (Model):** `exportToGEPHI(String path)` gerando GEXF, GraphML ou CSV compatível com o Gephi, preservando pesos e direções.
+  * Dificuldade: Média
+  * Responsável: Membro 1
+* [x] **T2.2 (Demo):** programa de demonstração separado (pacote `demo/`) executando todas as operações da API nas duas representações.
+  * Dificuldade: Média
+  * Responsável: Membro 2
+* [x] **T2.3 (Docs):** documentação das decisões de implementação e instruções de execução.
+  * Dificuldade: Fácil
+  * Responsável: Membro 3
+* [x] **T2.4 (Review):** auditoria do código, conferência das regras do trabalho e entrega da Etapa 1.
+  * Dificuldade: Média
+  * Responsável: Membros 4 e 5
+
+---
+
+### Sprint 3: Coleta e Modelagem da Rede OpenClaude (Etapa 2 - Parte A)
+> Com a aprovação do professor, a análise da Etapa 2 passou a ser o grafo de dependências entre arquivos do opencode (ver "Análise da Etapa 2"), que substitui as redes de interação entre usuários. As tarefas abaixo ficam como registro do que foi feito antes da mudança.
+
+**Meta:** coletar os dados pela API e construir os grafos com as interações da comunidade.
+* [x] **T3.1 (Controller):** cliente HTTP para a API do GitHub (token via `.env`, paginação, limite de requisições e erros).
+  * Dificuldade: Difícil
+  * Responsável: Membro 1
+* [x] **T3.2 (Model):** entidades `User`, `Interaction` e `InteractionType` (comentário = 2, fechamento = 3, revisão/aprovação = 4, merge = 5) e filtros de bots, contas excluídas e auto-interações.
+  * Dificuldade: Fácil
+  * Responsável: Membro 2
+* [x] **T3.3 (Data):** salvar as respostas brutas em `data/raw/` para reproduzir a análise sem nova coleta completa.
+  * Dificuldade: Média
+  * Responsável: Membro 3
+* [x] **T3.4 (Controller):** indexador biunívoco que converte logins em inteiros contínuos de `0` até `numVertices - 1`.
+  * Dificuldade: Média
+  * Responsável: Membro 4
+* [x] **T3.5 (Controller):** construir os três grafos (discussões, gerenciamento de issues, revisão/integração) e o grafo consolidado, acumulando pesos sem contagem dupla.
+  * Dificuldade: Difícil
+  * Responsável: Membro 5
+
+---
+
+### Sprint 4: Algoritmos, Análise e Relatório (Etapa 2 - Parte B)
+**Meta:** aplicar os algoritmos, analisar os resultados e entregar o relatório.
+* [x] **T4.1 (Model):** PageRank (Page et al., 1999), em `model/algorithms/PageRank.java`, sobre `AbstractGraph`, conferido contra a solução exata do sistema linear em grafos aleatórios.
+  * Dificuldade: Muito Difícil
+  * Responsável: Membro 1
+* [x] **T4.2 (Model):** componentes fortemente conectados de Tarjan (1972), em `model/algorithms/TarjanScc.java`, iterativo, conferido contra força bruta (fecho transitivo).
+  * Dificuldade: Muito Difícil
+  * Responsável: Membro 2
+* [x] **T4.3 (Data):** exportar os grafos para `data/gephi/` (código no último commit, código ao longo do tempo e autoria ao longo do tempo).
+  * Dificuldade: Média
+  * Responsável: Membro 3
+* [ ] **T4.4 (View/Controller):** CLI final: um comando que roda toda a análise e permite consultar os resultados.
+  * Dificuldade: Média
+  * Responsável: Membro 4
+* [ ] **T4.5 (Docs):** relatório SBC (7 a 15 páginas) com análise, limitações e contribuições individuais.
+  * Dificuldade: Difícil
+  * Responsável: Membro 5
