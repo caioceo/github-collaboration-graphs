@@ -1,0 +1,388 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+\fi
+\usepackage[brazilian]{babel}
+\usepackage{apalike}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{array}
+
+\sloppy
+
+\title{Análise Estrutural de Redes de Colaboração e Dependências de Código no Repositório OpenCode com Biblioteca Própria de Grafos}
+
+\author{
+  Caio César de Oliveira\inst{1},
+  Enzo Alves Barcelos Gripp\inst{1},\\
+  Thiago Domingos Venturim Ribeiro dos Santos\inst{1},
+  Walker Junio Gonzaga Rocha\inst{1}
+}
+
+\address{
+  Pontifícia Universidade Católica de Minas Gerais (PUC Minas)\\
+  Disciplina de Teoria de Grafos e Computabilidade -- 2026/2 -- Belo Horizonte, MG, Brasil
+  \nextinstitute
+  \email{\{caioceo06, thiagodomingosventutim, walker.investimentos31\}@gmail.com}\\
+  \email{eabgripp@sga.pucminas.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Open-source repositories combine technical dependencies among source files and collaborative interactions among developers. This paper presents an object-oriented Java graph library built without external graph packages, supporting directed weighted simple graphs via adjacency matrix and adjacency list representations, alongside an empirical study of \texttt{anomalyco/opencode} (May 2025--December 2026). Using our implementations of PageRank and Tarjan's strongly connected components algorithm, we analyzed 5{,}270 TypeScript production files (19{,}950 import edges; 1{,}011{,}830 lines) and four GitHub collaboration networks covering 41{,}940 users (49{,}150 consolidated edges). Results show that short contract files lead centrality, 94.9\% of cyclic files depend only on \texttt{import type}, four maintainers hold 71.3\% of PageRank mass, and only 3.5\% of users participate in code review and merging.
+\end{abstract}
+
+\begin{resumo}
+Repositórios de software livre combinam dependências técnicas entre arquivos e interações colaborativas entre desenvolvedores. Este artigo apresenta uma biblioteca orientada a objetos em Java para grafos simples, direcionados e ponderados -- por matriz e lista de adjacência, sem bibliotecas prontas de grafos -- e uma análise empírica de \texttt{anomalyco/opencode} (maio de 2025 a dezembro de 2026). Com implementações próprias de PageRank e Tarjan, analisamos 5.270 arquivos TypeScript de produção (19.950 arestas; 1.011.830 linhas) e quatro redes de colaboração no GitHub com 41.940 usuários (49.150 arestas consolidadas). Os resultados mostram que arquivos curtos de contrato lideram a centralidade, 94,9\% dos arquivos em ciclos decorrem apenas de \texttt{import type}, quatro mantenedores detêm 71,3\% do PageRank e apenas 3,5\% dos usuários atuam em revisão e merge.
+\end{resumo}
+
+% ============================================================================
+\section{Introdução}
+% ============================================================================
+
+Projetos de software de código aberto evoluem sob duas estruturas que se influenciam continuamente: a malha de interações humanas registradas em discussões, triagem de problemas e revisões de código, e a arquitetura técnica formada pelas dependências entre módulos do código-fonte. Em repositórios que crescem rapidamente, métricas agregadas comuns -- como número total de commits, volume de linhas escritas ou contagem bruta de comentários -- escondem gargalos de revisão, acoplamentos circulares e dependência excessiva de poucos mantenedores.
+
+A teoria de grafos permite examinar esses dois planos com precisão quantitativa. Ao modelar usuários ou arquivos como vértices e interações ou importações como arestas direcionadas, algoritmos clássicos da literatura expõem propriedades que contagens isoladas não detectam: quais módulos sustentam o restante da base por transitividade, quais arquivos formam ciclos de acoplamento e como a governança técnica se afunila entre discussões abertas e integração final de código.
+
+Este trabalho foi desenvolvido em duas etapas integradas na disciplina de Teoria de Grafos e Computabilidade da PUC Minas (2026/2):
+\begin{enumerate}
+  \item \textbf{Etapa 1 -- Biblioteca de grafos própria:} construção de uma biblioteca em Java 21 para grafos simples, direcionados e ponderados, com API comum em \texttt{AbstractGraph} e duas implementações equivalentes em memória (\texttt{AdjacencyMatrixGraph} e \texttt{AdjacencyListGraph}), programa de demonstração isolado, exportação em formato GEXF 1.3 para o Gephi e suíte de testes unitários em JUnit 5, sem uso de bibliotecas prontas de grafos.
+  \item \textbf{Etapa 2 -- Coleta, modelagem e análise empírica do \texttt{anomalyco/opencode}:} aplicação exclusiva da biblioteca da Etapa 1 para modelar tanto as quatro redes de colaboração de usuários coletadas via API REST do GitHub quanto o grafo histórico de dependências entre arquivos TypeScript e sua autoria incremental linha a linha (extensão aprovada pelo professor), aplicando os algoritmos \textbf{PageRank}~\cite{page1999pagerank} e \textbf{Tarjan para componentes fortemente conexos}~\cite{tarjan1972depth}.
+\end{enumerate}
+
+\subsection{Justificativa do Repositório e Período Analisado}
+
+O objeto empírico deste estudo é o repositório público \texttt{anomalyco/opencode}\footnote{Disponível em \url{https://github.com/anomalyco/opencode}. No planejamento inicial do grupo o projeto era referido informalmente como ``OpenClaude'', padronizado depois pelo endereço canônico.}, um agente de programação de código aberto estruturado como monorepo TypeScript. A escolha atende aos critérios do enunciado por combinar escala comunitária (41.940 contas humanas indexadas nas interações do GitHub e 823 autores na história do código), complexidade arquitetural (5.270 arquivos TypeScript de produção em 41 pacotes, 1.011.830 linhas e 19.950 arestas de importação), crescimento acelerado (de 44 para 5.270 arquivos em 19 meses) e disponibilidade integral de dados públicos para reprodução local e validação contra o compilador TypeScript e o \texttt{git blame}.
+
+O recorte da análise do código-fonte cobre todo o histórico principal de \textbf{22 de maio de 2025} a \textbf{13 de dezembro de 2026} (snapshot no commit \texttt{e388cf49f572225f81faa5831146d0657f06ef7c}). As quatro redes de colaboração de usuários cobrem as interações coletadas via API REST do GitHub sobre o mesmo repositório, preservadas em \texttt{data/gephi/redes/}. As seções seguintes apresentam a revisão da literatura (Seção~\ref{sec:revisao}), a metodologia e biblioteca própria (Seção~\ref{sec:metodologia}), os resultados e limitações (Seção~\ref{sec:resultados}), a conclusão (Seção~\ref{sec:conclusao}) e as contribuições individuais (Seção~\ref{sec:contribuicoes}).
+
+% ============================================================================
+\section{Revisão da Literatura e Fundamentação Teórica}
+\label{sec:revisao}
+% ============================================================================
+
+Esta seção reúne trabalhos empíricos sobre redes de colaboração no GitHub, aplicações de teoria de grafos em gestão de projetos e Escritórios de Projetos (PMO), além da base matemática dos algoritmos implementados.
+
+\subsection{Redes de Colaboração no GitHub e Software Livre}
+
+Estudos em engenharia de software empírica demonstram que plataformas de codificação social exibem forte heterogeneidade estrutural. Em \cite{thung2013network}, os autores mineraram 100.000 projetos e 30.000 desenvolvedores no GitHub, construindo grafos desenvolvedor--desenvolvedor e projeto--projeto. Ao aplicar PageRank sobre essas redes, constataram topologias livres de escala (\textit{scale-free}), nas quais um núcleo reduzido concentra a conectividade, e mostraram que o PageRank supera métricas locais brutas na identificação de atores influentes.
+
+Em escala ainda maior, \cite{lima2014coding} processaram 183,54 milhões de eventos de 2,19 milhões de usuários e 5,68 milhões de repositórios ao longo de 18 meses. Os resultados evidenciaram distribuições de lei de potência, baixa reciprocidade nos vínculos sociais de seguidores e uma desconexão marcada entre volume de atividade técnica e popularidade social. Esse achado reforça a necessidade de filtrar sinais superficiais e modelar interações técnicas efetivas com direção e peso definidos.
+
+A distinção entre volume de participação e importância estrutural foi investigada diretamente em \cite{joblin2017classifying} em 10 projetos open source maduros, validando métricas de contagem (como regra 80/20 de commits) e métricas relacionais de grafo (centralidade de autovetor e estrutura núcleo--periferia) contra um levantamento com 166 desenvolvedores. O estudo concluiu que métricas baseadas em grafos reproduzem com maior fidelidade a percepção real das equipes sobre quem compõe o núcleo técnico, pois membros centrais exibem alta estabilidade posicional e coordenação mútua.
+
+No campo de agrupamentos estruturais, \cite{moradijamei2021community} analisaram 1,8 milhão de usuários no GitHub combinando caminhadas aleatórias sem retrocesso ponderadas pela força de colaboração (CSRNBRW) com o método de Louvain. Os autores mostraram que ponderar adequadamente a força das interações evita a agregação artificial de equipes em macro-comunidades e revela grupos coesos organizados em torno de linguagens e hubs consolidados.
+
+\subsection{Teoria de Grafos Aplicada à Gestão de Projetos e PMO}
+
+Os mesmos princípios de análise estrutural vêm sendo aplicados à gestão de projetos, portfólios e governança de PMO (\textit{Project Management Office}). Em \cite{killen2012understanding}, estudos de caso em telecomunicações e defesa aplicaram mapeamento visual de redes (\textit{Visual Project Mapping}) para representar projetos como vértices e interdependências técnicas ou de recursos como arestas direcionadas. A visualização em grafos elevou a transparência de gargalos entre projetos, mas ferramentas visuais só geram impacto duradouro quando acompanhadas de rotinas contínuas de atualização e cultura de compartilhamento.
+
+Em \cite{ellinas2015robust}, cronogramas reais de engenharia foram modelados como grafos direcionados \textit{Activity-on-Node} (AON) para simular falhas em cascata com modelo de limiares. A distribuição do impacto das falhas apresentou cauda pesada: a maioria das tarefas provoca perturbações locais, mas um pequeno subconjunto desencadeia falhas sistêmicas. O resultado central é que características isoladas de tarefas -- custo, duração ou grau local -- não preveem quais vértices geram cascatas globais, exigindo análise da topologia completa do grafo.
+
+Em gestão de portfólio, \cite{alzaabi2020modeling} integraram Análise de Redes Sociais (graus de entrada e saída), Fuzzy TOPSIS e classificação MICMAC para distinguir projetos direcionadores (\textit{drivers}) de projetos dependentes, apoiando decisões de alocação de recursos em PMOs. Complementarmente, \cite{nunes2020applying} aplicaram métricas de centralidade (grau, intermediação e proximidade) sobre redes de comunicação e colaboração em projetos, mostrando que silos isolados e sobrecarga em poucos intermediadores antecipam riscos comportamentais antes que se convertam em atrasos ou estouros de orçamento.
+
+A Tabela~\ref{tab:literatura} sintetiza os oito trabalhos de referência e sua relação direta com as escolhas deste estudo.
+
+\begin{table}[!htbp]
+\centering
+\caption{Síntese dos trabalhos correlatos em colaboração no GitHub e gestão de projetos/PMO.}
+\label{tab:literatura}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Referência} & \textbf{Domínio} & \textbf{Técnicas de grafos} & \textbf{Contribuição para este estudo} \\
+\midrule
+\cite{thung2013network} & GitHub / OSS & Grau e PageRank (dev--dev e proj--proj) & Fundamenta PageRank para centralidade além de contagens \\
+\cite{lima2014coding} & GitHub / OSS & Grafos multicamada, lei de potência, reciprocidade & Separa popularidade superficial de colaboração técnica \\
+\cite{joblin2017classifying} & GitHub / OSS & Autovetor e núcleo--periferia com survey & Sustenta a distinção entre volume e papel estrutural \\
+\cite{moradijamei2021community} & GitHub / OSS & Caminhadas aleatórias ponderadas + Louvain & Mostra o papel da ponderação em grupos reais \\
+\cite{killen2012understanding} & Portfólio / PMO & Mapeamento visual de interdependências & Embasamento do uso de visualizações (Gephi) na governança \\
+\cite{ellinas2015robust} & Risco / Projetos & Grafo AON direcionado e falhas em cascata & Mostra que métricas locais falham no risco sistêmico \\
+\cite{alzaabi2020modeling} & Portfólio / PMO & SNA (in/out-degree) + Fuzzy TOPSIS + MICMAC & Classificação direcionada de nós habilitadores e dependentes \\
+\cite{nunes2020applying} & Gestão / PMO & Grau, intermediação e proximidade em equipes & Diagnóstico de gargalos, silos e sobrecarga em mantenedores \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Fundamentação dos Algoritmos Selecionados}
+
+Seja $G = (V, E)$ um grafo simples direcionado com $n = |V|$ vértices indexados em $\{0, 1, \dots, n-1\}$ e $m = |E|$ arestas direcionadas $(u, v)$ com $u \neq v$.
+
+\subsubsection{PageRank}
+Proposto em \cite{page1999pagerank}, o PageRank atribui a cada vértice $v \in V$ a probabilidade estacionária de um caminhante aleatório encontrar-se em $v$. A cada passo, com fator de amortecimento $d \in (0,1)$ (tipicamente $d = 0{,}85$), o caminhante segue uniformemente uma aresta de saída; com probabilidade $1 - d$, salta uniformemente para qualquer vértice do grafo. Vértices sem arestas de saída (\textit{dangling nodes}, conjunto $D = \{w \in V \mid d^+(w) = 0\}$) redistribuem sua massa igualmente entre todos os $n$ vértices:
+\begin{equation}
+\label{eq:pagerank}
+PR^{(t+1)}(v) = \frac{1 - d}{n} + d \left( \sum_{(u,v) \in E} \frac{PR^{(t)}(u)}{d^+(u)} + \sum_{w \in D} \frac{PR^{(t)}(w)}{n} \right),
+\end{equation}
+com critério de parada baseado na norma $L_1$: $\sum_{v \in V} |PR^{(t+1)}(v) - PR^{(t)}(v)| < \varepsilon$. No grafo de dependências de código, onde a aresta $A \to B$ indica que o arquivo $A$ importa $B$, o PageRank transfere importância de módulos dependentes para os módulos dos quais dependem. Assim, um arquivo de contrato importado por módulos que, por sua vez, sustentam dezenas de outros módulos alcança pontuação muito superior à de um componente folha com alto grau de entrada local.
+
+\subsubsection{Componentes Fortemente Conexos de Tarjan}
+O algoritmo de Tarjan~\cite{tarjan1972depth} particiona $V$ em componentes fortemente conexos (\textit{Strongly Connected Components} -- SCCs) em uma única busca em profundidade de complexidade linear $O(|V| + |E|)$. Dois vértices pertencem ao mesmo SCC se e somente se existe caminho direcionado de $u$ para $v$ e de $v$ para $u$. Durante a busca, cada vértice $v$ recebe um tempo de descoberta $\text{index}[v]$ e o menor tempo alcançável a partir de sua subárvore via arestas que retornam à pilha ativa ($\text{lowlink}[v]$). Quando $\text{lowlink}[v] = \text{index}[v]$, $v$ é a raiz de um SCC, extraído da pilha até $v$.
+
+Em um grafo simples sem laços, todo SCC com tamanho $|C| > 1$ contém necessariamente pelo menos um ciclo direcionado. No grafo de código, isso identifica exatamente os conjuntos de arquivos acoplados circularmente; nas redes de colaboração de usuários, o maior SCC delimita o núcleo de interação recíproca (direta ou indireta) entre colaboradores.
+
+% ============================================================================
+\section{Metodologia}
+\label{sec:metodologia}
+% ============================================================================
+
+\subsection{Arquitetura e Decisões Técnicas da Biblioteca de Grafos (Etapa 1)}
+
+A biblioteca foi implementada em Java 21 no pacote \texttt{br.pucminas.grafos.model.graph}, isolada de qualquer pacote da Etapa 2 e sem dependências externas no \texttt{pom.xml} (que declara apenas \texttt{org.json:json} para leitura da API do GitHub e \texttt{JUnit 5} em escopo de teste).
+
+A hierarquia de classes cumpre rigorosamente a estrutura definida no enunciado:
+\begin{itemize}
+  \item \textbf{\texttt{AbstractGraph}:} classe abstrata que armazena \texttt{numVertex}, \texttt{edgeCount} e o vetor de pesos dos vértices \texttt{listVertexWeight}. Centraliza os comportamentos independentes de representação: validação de fronteira (\texttt{validateVertex}), consulta e atualização de pesos de vértices, predicados estruturais (\texttt{isSuccessor}, \texttt{isPredecessor}, \texttt{isDivergent}, \texttt{isConvergent}, \texttt{isIncident}), verificação de grafo vazio (\texttt{isEmptyGraph}), completude direcionada (\texttt{isCompleteGraph}), conectividade fraca (\texttt{isConnected}) e exportação para o Gephi (\texttt{exportToGEPHI}). Declara como \texttt{abstract} as primitivas dependentes da estrutura interna: \texttt{hasEdge}, \texttt{addEdge}, \texttt{removeEdge}, \texttt{getEdgeWeight}, \texttt{setEdgeWeight}, \texttt{getVertexInDegree}, \texttt{getVertexOutDegree} e \texttt{getOutNeighbors}.
+  \item \textbf{\texttt{AdjacencyMatrixGraph}:} representa as arestas em matriz bidimensional \texttt{Double[n][n]}, na qual \texttt{null} indica ausência de aresta e um valor real armazena o peso. Adequada a grafos densos e demonstrações didáticas, com consultas $O(1)$ de existência/peso e custo de memória $\Theta(V^2)$.
+  \item \textbf{\texttt{AdjacencyListGraph}:} representa as saídas por uma lista de mapas \texttt{List<Map<Integer, Double>>} e mantém um vetor auxiliar \texttt{inDegrees[n]} atualizado em $O(1)$ a cada inserção ou remoção. Garante uso de memória $\Theta(V + E)$, essencial para grafos esparsos de dezenas de milhares de vértices como os de \texttt{anomalyco/opencode}.
+\end{itemize}
+
+A Tabela~\ref{tab:complexidade} resume a complexidade assintótica das operações nas duas representações.
+
+\begin{table}[!htbp]
+\centering
+\caption{Complexidade assintótica das operações na biblioteca da Etapa 1 ($V = |V|$, $E = |E|$).}
+\label{tab:complexidade}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Operação} & \textbf{\texttt{AdjacencyMatrixGraph}} & \textbf{\texttt{AdjacencyListGraph}} \\
+\midrule
+Memória & $\Theta(V^2)$ & $\Theta(V + E)$ \\
+\texttt{addEdge}, \texttt{removeEdge}, \texttt{hasEdge} & $O(1)$ & $O(1)$ médio \\
+\texttt{getEdgeWeight}, \texttt{setEdgeWeight} & $O(1)$ & $O(1)$ médio \\
+\texttt{getVertexOutDegree} / \texttt{getVertexInDegree} & $O(V)$ / $O(V)$ & $O(1)$ / $O(1)$ \\
+\texttt{getOutNeighbors} & $O(V)$ & $O(d^+(u))$ \\
+\texttt{isConnected} (conectividade fraca por BFS) & $O(V^2)$ & $O(V + E)$ \\
+\texttt{isEmptyGraph}, \texttt{isCompleteGraph} & $O(1)$ & $O(1)$ \\
+\texttt{exportToGEPHI} (GEXF 1.3 determinístico) & $O(V^2)$ & $O(V + E \log d^+_{\max})$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As decisões de contrato seguem a seção 2.4 do enunciado: vértices iniciam com peso \texttt{0.0} e arestas com \texttt{1.0}; laços $(u,u)$ lançam \texttt{IllegalArgumentException} (\texttt{MSG6\_EXCEPTION}); chamadas repetidas a \texttt{addEdge(u,v)} são idempotentes, preservando \texttt{edgeCount} e o peso existente; índices fora de $[0, n-1]$ (\texttt{MSG2\_EXCEPTION}), remoção de aresta ausente (\texttt{MSG4\_EXCEPTION}) e acesso a peso de aresta ausente (\texttt{MSG1\_EXCEPTION}) lançam exceção.
+
+Nos predicados estruturais, \texttt{isSuccessor(u,v)} e \texttt{isPredecessor(u,v)} retornam \texttt{true} quando existe a aresta $u \to v$ (seção 2.4), enquanto \texttt{isDivergent}, \texttt{isConvergent} e \texttt{isIncident} validam todos os índices e exigem arestas existentes. A conectividade fraca (\texttt{isConnected}) executa BFS em listas não-direcionadas montadas por \texttt{getOutNeighbors}, e \texttt{isCompleteGraph} verifica $\texttt{edgeCount} = n(n - 1)$ em aritmética \texttt{long}. Já \texttt{exportToGEPHI(String path)} grava XML \textbf{GEXF 1.3} em UTF-8 (\texttt{defaultedgetype="directed"}), ordenando vizinhos, escapando caracteres especiais e preservando pesos de vértices e arestas (com sobrecarga para rótulos legíveis). A aplicação isolada \texttt{demo.GraphLibraryDemo} (dependente apenas de \texttt{model/graph}) exercita todas as operações nas duas representações e gera arquivos \texttt{.gexf} idênticos byte a byte.
+
+\subsection{Coleta de Dados e Modelagem das Redes (Etapa 2)}
+
+O projeto modela o repositório \texttt{anomalyco/opencode} sob dois planos complementares, ambos construídos exclusivamente sobre \texttt{AdjacencyListGraph}.
+
+\subsubsection{Plano 1: Quatro Redes de Colaboração de Usuários no GitHub}
+A coleta pela API REST do GitHub foi implementada em \texttt{GitHubApiClient}, \texttt{RawResponseStore}, \texttt{Environment}, \texttt{GitHubCollectorController} e na CLI \texttt{GitHubCollectMain}. O cliente utiliza paginação via cabeçalho \texttt{Link: rel="next"}, timeouts de conexão (15\,s) e requisição (30\,s), tratamento de limites primários e secundários (\texttt{Retry-After} e \texttt{X-RateLimit-Reset}) e persistência atômica de cada resposta bruta em \texttt{data/raw/} indexada por \texttt{SHA256(URL).json}, permitindo retomada de coletas e reprodução totalmente offline.
+
+As regras de filtragem excluem contas cujo tipo difere de \texttt{User}, logins terminados em \texttt{[bot]}, contas removidas (\texttt{ghost}, \texttt{deleted-user}), registros sem identificador válido e auto-interações ($u = v$). Aberturas de issues e pull requests são registradas separadamente em \texttt{openings} para identificar autoria sem criar laços ou destinos artificiais.
+
+Na construção dos grafos, \texttt{UserIndexer} cria uma bijeção determinística ordenando os usuários pelo \texttt{id} numérico estável do GitHub para os índices $0 \dots n-1$, compartilhada pelas quatro redes. \texttt{GraphBuilderController} instancia quatro \texttt{AdjacencyListGraph} e agrega pesos sobre arestas direcionadas $\text{ator} \to \text{autor do recurso}$, deduplicando cada evento por \texttt{eventId}:
+\begin{itemize}
+  \item \textbf{Rede de discussões:} comentários em issues, pull requests e revisões de código (peso 2).
+  \item \textbf{Rede de gerenciamento de issues:} fechamento de issue de outro usuário (peso 3).
+  \item \textbf{Rede de revisão e integração:} revisões e aprovações de PR (peso 4; \texttt{APPROVED} contabilizado uma única vez) e merges de PR de outro usuário (peso 5).
+  \item \textbf{Grafo consolidado:} união ponderada das três redes, somando pesos de múltiplas interações no mesmo par ordenado $(u, v)$ sem contagem dupla.
+\end{itemize}
+
+\subsubsection{Plano 2: Grafo Histórico de Dependências de Código e Autoria}
+Com a aprovação do professor, a Etapa 2 incorporou a reconstrução histórica commit a commit das dependências entre arquivos TypeScript de produção (\texttt{.ts}/\texttt{.tsx}, excluindo testes e arquivos \texttt{.d.ts}) e da autoria incremental de cada linha no pacote \texttt{br.pucminas.grafos.codeanalysis}. A pipeline executa quatro estágios encadeados:
+\begin{enumerate}
+  \item \textbf{\texttt{CodeTimelineMain} (\texttt{DependencyTimeline}, \texttt{ImportExtractor}, \texttt{ImportResolver}):} percorre o histórico principal do Git e resolve importações seguindo a semântica do TypeScript (\texttt{moduleResolution: bundler}, aliases \texttt{paths} do \texttt{tsconfig.json} e pacotes do workspace), distinguindo arestas exclusivas de tipo (\texttt{import type}) de arestas de execução real (\textit{runtime}). A resolução foi auditada independentemente contra o próprio compilador TypeScript (\texttt{tools/ts-reference/check.js}).
+  \item \textbf{\texttt{CodeAnalysisMain} (\texttt{HistoryAnalysis}, \texttt{LineOwnershipTracker}, \texttt{OwnershipReplayer}):} atualiza \texttt{AdjacencyListGraph} evento a evento, executa \texttt{PageRank} e \texttt{TarjanScc} ao longo do histórico e rastreia incrementalmente a posse de cada linha de código (análogo ao \texttt{git blame}, auditado por \texttt{OwnershipVerificationMain}), sem transferir autoria em commits puramente automatizados de formatação ou geração.
+  \item \textbf{\texttt{IdentityMain} (\texttt{IdentityResolver}, \texttt{IdentityEnrichment}):} mapeia e-mails de commits para logins canônicos do GitHub reutilizando o cliente HTTP e o cache bruto em \texttt{data/raw/}.
+  \item \textbf{\texttt{GephiExportMain} (\texttt{GephiExport}, \texttt{AuthorshipExport}):} exporta três arquivos GEXF 1.3 para \texttt{data/gephi/}: o snapshot completo do último commit (\texttt{code-graph-head.gexf}), a linha do tempo dinâmica de dependências (\texttt{code-graph-dynamic.gexf}) e o grafo bipartido dinâmico de autoria arquivo $\to$ usuário (\texttt{authorship-dynamic.gexf}).
+\end{enumerate}
+
+\subsection{Implementação dos Algoritmos e Verificação}
+
+Os algoritmos foram implementados manualmente em \texttt{br.pucminas.grafos.model.algorithms} operando exclusivamente sobre \texttt{AbstractGraph}:
+\begin{itemize}
+  \item \textbf{\texttt{PageRank.java}:} implementa o método das potências (Equação~\ref{eq:pagerank}) com $d = 0{,}85$, tolerância $L_1$ de $10^{-10}$, redistribuição exata da massa de nós \textit{dangling}, suporte a subconjunto de vértices ativos e inicialização quente (\textit{warm start}) para acelerar cálculos em commits consecutivos. Validado em \texttt{PageRankTest} contra a solução exata do sistema linear $(I - d M)\mathbf{r} = \frac{1-d}{n}\mathbf{1}$ por eliminação gaussiana.
+  \item \textbf{\texttt{TarjanScc.java}:} implementação \textbf{iterativa} do algoritmo de Tarjan com pilhas explícitas em vetores primitivos, evitando estouro da pilha da JVM (\texttt{StackOverflowError}) em grafos com milhares de vértices. Validado em \texttt{TarjanSccTest} contra o fecho transitivo por força bruta em grafos aleatórios.
+  \item \textbf{\texttt{ShortestPath.java}:} algoritmo auxiliar de caminho mínimo por busca em largura (BFS) com carimbo de visita (\textit{timestamp array}) reutilizável, usado para verificar fechamento de ciclos e extrair um ciclo mínimo representativo.
+\end{itemize}
+
+Na auditoria automatizada (\texttt{.\textbackslash mvnw.cmd test}), o repositório totaliza \textbf{174 testes JUnit 5} distribuídos em 24 classes de teste (cobrindo biblioteca base, equivalência matriz $\times$ lista com 3.000 operações aleatórias, API do GitHub offline, indexador, construtor dos quatro grafos, algoritmos e análise de código). Todos os 63 testes da biblioteca, API, indexador e construtor de grafos e todos os testes de \texttt{PageRankTest} e \texttt{TarjanSccTest} passaram sem falhas; na suíte de exportação dinâmica houve 1 falha pontual em \texttt{GephiExportTest.testExport} (contagem de \textit{spells} consecutivos no mesmo arco), registrada para ajuste fino sem impacto nos arquivos GEXF consolidados.
+
+% ============================================================================
+\section{Resultados e Discussão}
+\label{sec:resultados}
+% ============================================================================
+
+\subsection{Evolução Temporal do Código e do Acoplamento}
+
+A reconstrução histórica em \texttt{code-graph-dynamic.gexf} registrou 7.655 ciclos de vida de arquivos e 38.932 intervalos de arestas entre maio de 2025 e dezembro de 2026. No snapshot final (commit \texttt{e388cf49}), o grafo ativo possui \textbf{5.270 arquivos TypeScript de produção}, \textbf{19.950 arestas direcionadas de importação} (17.135 de execução real e 2.815 exclusivas de tipo) e \textbf{1.011.830 linhas de código} espalhadas por 41 pacotes, sendo os maiores \texttt{packages/gui-plugins} (1.040 arquivos), \texttt{packages/app} (779), \texttt{packages/core} (637), \texttt{services/site} (498) e \texttt{packages/ai} (398).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figuras/fig1_evolucao_codigo.png}
+  \caption{Evolução mensal dos arquivos TypeScript ativos e das arestas de importação em \texttt{anomalyco/opencode} entre maio de 2025 e dezembro de 2026.}
+  \label{fig:evolucao}
+\end{figure}
+
+Conforme ilustrado na Figura~\ref{fig:evolucao}, o projeto cresceu mais de 100 vezes em 19 meses: de 44 arquivos e 95 arestas em maio de 2025 para 5.279 arquivos e 20.025 arestas no encerramento da série. A razão média de arestas por arquivo subiu de 2,16 para 3,79, indicando densificação progressiva do acoplamento interno. Entre setembro e dezembro de 2026 houve uma inflexão abrupta, com expansão de 130\% no número de arquivos em pouco mais de dois meses (de 2.295 para 5.279), coincidente com a multiplicação de plugins de interface e pacotes auxiliares.
+
+\subsection{Importância Estrutural (PageRank) vs. Volume Local}
+
+Uma questão central da análise de redes técnicas -- alinhada a \cite{joblin2017classifying} e \cite{ellinas2015robust} -- é distinguir \textbf{volume local} (tamanho em linhas ou grau de entrada direto) de \textbf{importância estrutural global}. A Tabela~\ref{tab:top_pagerank} apresenta os dez arquivos mais centrais segundo o PageRank ($d = 0{,}85$) no grafo de dependências, acompanhados de grau de entrada, linhas de código e autor primário.
+
+\begin{table}[ht]
+\centering
+\caption{Top 10 arquivos de \texttt{anomalyco/opencode} por PageRank no commit \texttt{e388cf49}.}
+\label{tab:top_pagerank}
+\scriptsize
+\begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}X r r r r >{\raggedright\arraybackslash}p{1.9cm}}
+\toprule
+\textbf{\#} & \textbf{Arquivo} & \textbf{PageRank (\%)} & \textbf{$d^-$} & \textbf{$d^+$} & \textbf{Linhas} & \textbf{Autor prim.} \\
+\midrule
+1 & \texttt{packages/schema/src/schema.ts} & 2,446 & 112 & 0 & 41 & \texttt{kitlangton} \\
+2 & \texttt{packages/client/src/promise/index.ts} & 1,791 & 350 & 6 & 29 & \texttt{thdxr} \\
+3 & \texttt{packages/ai/src/schema/index.ts} & 0,815 & 130 & 5 & 5 & \texttt{thdxr} \\
+4 & \texttt{packages/core/src/database/migration.ts} & 0,712 & 80 & 5 & 171 & \texttt{kitlangton} \\
+5 & \texttt{packages/client/src/promise/generated/types.ts} & 0,639 & 5 & 0 & 5.979 & (gerado) \\
+6 & \texttt{packages/schema/src/event.ts} & 0,611 & 63 & 3 & 205 & \texttt{kitlangton} \\
+7 & \texttt{packages/util/src/effect/app-node.ts} & 0,590 & 146 & 1 & 14 & \texttt{kitlangton} \\
+8 & \texttt{packages/util/src/effect/layer-node.ts} & 0,555 & 28 & 1 & 556 & \texttt{kitlangton} \\
+9 & \texttt{packages/plugin/src/gui/index.ts} & 0,511 & 172 & 7 & 13 & \texttt{Hona} \\
+10 & \texttt{packages/plugin/src/gui/core.ts} & 0,504 & 16 & 1 & 652 & \texttt{Hona} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Os números expõem dois contrastes reveladores, visualizados na Figura~\ref{fig:pagerank_volume}:
+\begin{itemize}
+  \item \textbf{Tamanho do arquivo $\neq$ centralidade:} os três arquivos no topo do PageRank possuem apenas 41, 29 e 5 linhas de código, respectivamente -- arquivos enxutos de definição de esquemas e pontos de entrada (\textit{barrels}) que concentram contratos transversais. Em contrapartida, \texttt{packages/tui/src/routes/session/index.tsx} é o segundo maior arquivo do repositório (4.187 linhas), mas ocupa a posição \textbf{\#3.569} no PageRank ($0{,}0078\%$, grau de entrada $d^- = 1$), pois concentra lógica de tela na borda do sistema.
+  \item \textbf{Grau de entrada local $\neq$ importância transitiva:} o componente de botão \texttt{packages/ui/src/actions/button/button.tsx} recebe 113 importações diretas ($d^- = 113$), uma a mais que \texttt{packages/schema/src/schema.ts} ($d^- = 112$). Ainda assim, \texttt{schema.ts} tem PageRank \textbf{23,9 vezes maior} (2,446\% contra 0,102\%, posição \#126), porque quem importa \texttt{button.tsx} são folhas de interface, enquanto quem importa \texttt{schema.ts} são contratos intermediários consumidos por todo o monorepo. Caso análogo ocorre com \texttt{generated/types.ts} (apenas $d^- = 5$, mas posição \#5 no PageRank por receber fluxo direto de \texttt{client/promise/index.ts}).
+\end{itemize}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.83\textwidth]{figuras/fig2_pagerank_vs_volume.png}
+  \caption{Top 10 arquivos por PageRank e relação entre tamanho em linhas de código e PageRank em todos os 5.270 arquivos ativos.}
+  \label{fig:pagerank_volume}
+\end{figure}
+
+\subsection{Dependências Circulares: Grafo Completo vs. Execução Real}
+
+A execução de \texttt{TarjanScc} sobre o grafo completo de dependências identificou \textbf{47 componentes fortemente conexos cíclicos}, envolvendo \textbf{681 arquivos} (12,9\% da base) e \textbf{2.323 arestas internas a ciclos}. O maior SCC sozinho agrupa \textbf{294 arquivos} dentro de \texttt{packages/core}, seguido por outro SCC de 80 arquivos no módulo de migrações de banco de dados (\texttt{packages/core/src/database}), 59 arquivos em \texttt{packages/app} e 55 arquivos em \texttt{packages/ai}.
+
+Entretanto, diferenciar importações puras de tipo (\texttt{import type}, removidas na compilação do TypeScript) de importações efetivas de execução altera drasticamente o diagnóstico arquitetural. Ao executar \texttt{TarjanScc} apenas sobre as 17.135 arestas de execução real (\textit{runtime}), o total de arquivos em ciclos cai de \textbf{681 para 35} (\textbf{$-94{,}9\%$}) e o de arestas cíclicas cai de \textbf{2.323 para 47} (\textbf{$-98{,}0\%$}), conforme mostra a Figura~\ref{fig:ciclos}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.83\textwidth]{figuras/fig3_ciclos_tarjan.png}
+  \caption{Os oito maiores componentes fortemente conexos detectados por Tarjan e a redução de ciclos ao excluir arestas \texttt{import type}.}
+  \label{fig:ciclos}
+\end{figure}
+
+Os 35 arquivos que permanecem em ciclos reais de execução concentram-se em apenas quatro pacotes: \texttt{packages/tui} (12 arquivos), \texttt{packages/core} (10 arquivos, destacando-se \texttt{bus.ts}, \texttt{location.ts} e \texttt{project.ts}), \texttt{services/site} (10 arquivos, como \texttt{design-mode.tsx} e \texttt{site.tsx}) e \texttt{packages/plugin} (3 arquivos). Para uma equipe de engenharia ou PMO técnico, esse filtro separa ruído estático de risco real de inicialização circular em tempo de execução, direcionando esforços de refatoração para menos de 0,7\% da base.
+
+\subsection{Concentração de Autoria e Leitura Gerencial (Bus Factor e PMO)}
+
+O cruzamento entre o PageRank dos arquivos e a autoria primária por linhas (44 autores primários distintos no snapshot atual; 823 usuários e 22.982 arestas no histórico de \texttt{authorship-dynamic.gexf}) revela forte concentração de conhecimento crítico (Figura~\ref{fig:autoria}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figuras/fig4_autoria_concentracao.png}
+  \caption{Participação dos oito principais autores primários na massa total de PageRank e no volume de linhas de código.}
+  \label{fig:autoria}
+\end{figure}
+
+Apenas \textbf{quatro desenvolvedores humanos} (\texttt{Hona}, \texttt{kitlangton}, \texttt{thdxr} e \texttt{rekram1-node}) detêm \textbf{71,3\% de toda a massa de PageRank} do repositório (21,6\%, 19,1\%, 17,4\% e 13,3\%, respectivamente) e são autores primários de 64,7\% dos arquivos (3.407 de 5.270). Sob a ótica de gestão de projetos e PMO discutida em \cite{nunes2020applying} e \cite{alzaabi2020modeling}, trata-se de um \textit{bus factor} reduzido: a indisponibilidade de um único mantenedor como \texttt{kitlangton} (dono de 100\% de \texttt{schema.ts} e de 5 dos 10 arquivos de maior PageRank) afeta contratos dos quais depende a quase totalidade do sistema.
+
+A comparação também evidencia a diferença entre volume de linhas e centralidade arquitetural na autoria automatizada: a conta \texttt{opencode-agent[bot]} aparece como quarto maior autor em volume de código, com \textbf{101.021 linhas} (10,0\% do total), mas retém apenas \textbf{3,0\% do PageRank}, porque suas contribuições se concentram majoritariamente em arquivos periféricos ou de menor impacto transitivo.
+
+\subsection{Comparação das Quatro Redes de Colaboração no GitHub}
+
+Paralelamente ao grafo de código, aplicamos a biblioteca da Etapa 1 e os algoritmos \texttt{PageRank} e \texttt{TarjanScc} às quatro redes de colaboração de usuários exportadas em \texttt{data/gephi/redes/}, todas indexadas sobre o mesmo universo de \textbf{41.940 usuários}. A Tabela~\ref{tab:redes_github} e a Figura~\ref{fig:redes_github} comparam os indicadores estruturais de cada camada.
+
+\begin{table}[!htbp]
+\centering
+\caption{Comparação estrutural das quatro redes de colaboração de usuários de \texttt{anomalyco/opencode} (41.940 vértices indexados).}
+\label{tab:redes_github}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Rede} & \textbf{Ativos (\%)} & \textbf{Arestas} & \textbf{Peso total} & \textbf{Maior WCC} & \textbf{SCCs ($>$1)} & \textbf{Maior SCC} \\
+\midrule
+Discussões (peso 2) & 31.555 (75,2\%) & 46.538 & 134.484 & 29.332 & 42 & 1.922 \\
+Gerenc. de Issues (peso 3) & 8.224 (19,6\%) & 9.274 & 34.578 & 8.221 & 1 & 11 \\
+Revisão e Merge (pesos 4/5) & 1.482 (3,5\%) & 1.739 & 20.330 & 1.293 & 2 & 30 \\
+\textbf{Consolidado} & \textbf{32.296 (77,0\%)} & \textbf{49.150} & \textbf{189.392} & \textbf{30.360} & \textbf{42} & \textbf{2.057} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.83\textwidth]{figuras/fig5_redes_colaboracao_github.png}
+  \caption{Afunilamento estrutural entre discussões abertas, gerenciamento de issues e revisão/integração de código no GitHub.}
+  \label{fig:redes_github}
+\end{figure}
+
+Os dados revelam um funil acentuado de governança, coerente com o modelo núcleo--periferia descrito em \cite{lima2014coding} e \cite{joblin2017classifying}:
+\begin{enumerate}
+  \item \textbf{Abertura na discussão vs. concentração na integração:} 75,2\% dos usuários indexados participam de discussões (gerando um componente fortemente conexo de 1.922 colaboradores com trocas recíprocas), mas apenas \textbf{19,6\%} aparecem no gerenciamento de issues e somente \textbf{3,5\%} (1.482 usuários) participam da revisão e integração de pull requests.
+  \item \textbf{Assimetria extrema no gerenciamento de issues:} embora 8.221 usuários estejam fracamente conectados na rede de fechamento de issues, o único SCC não trivial reúne apenas \textbf{11 usuários}. Isso ocorre porque as arestas apontam majoritariamente em sentido único, de um pequeno grupo de triadores para milhares de relatores externos: \texttt{rekram1-node} (peso de saída 12.741), \texttt{thdxr} (7.695) e \texttt{neriousy} (7.386) respondem juntos por \textbf{80,5\%} de todo o peso de fechamento de issues.
+  \item \textbf{Gargalo em revisão de código:} na rede de revisão e merge, o maior núcleo recíproco conta com 30 usuários, e \texttt{rekram1-node} sozinho concentra \textbf{43,8\%} de todo o peso de saída (8.907 de 20.330), seguido por \texttt{adamdotdevin} (3.645; 17,9\%) e \texttt{thdxr} (1.571; 7,7\%).
+  \item \textbf{Volume de participação vs. centralidade estrutural no grafo consolidado:} \texttt{rekram1-node} tem o maior volume de atividade enviada no consolidado (peso de saída 43.956; 4.958 colaboradores alcançados) -- 3,7 vezes mais que \texttt{neriousy} (11.904) --, mas \texttt{neriousy} ocupa o \textbf{1º lugar no PageRank consolidado} ($0{,}394\%$ contra $0{,}370\%$) por receber interações de mais autores distintos ($d^- = 360$). Já \texttt{piotryordanov} aparece em \textbf{4º lugar no PageRank} ($0{,}345\%$) com apenas uma interação de saída (peso 2), refletindo um autor cujas issues atraem intenso volume de respostas sem que ele atue como revisor. Na rede de revisão e merge, porém, \texttt{rekram1-node} ($0{,}040\%$) e \texttt{thdxr} ($0{,}023\%$) retomam o topo do PageRank.
+\end{enumerate}
+
+A Figura~\ref{fig:topologia} compara visualmente os subgrafos centrais dos dois planos -- os 18 arquivos mais centrais no código e os 18 colaboradores mais ativos na revisão de pull requests -- extraídos diretamente dos arquivos GEXF exportados para o Gephi.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.83\textwidth]{figuras/fig6_rede_topologia_gephi.png}
+  \caption{Comparação visual entre o núcleo arquitetural do código-fonte (Top 18 PageRank) e o núcleo de revisão e merge no GitHub (Top 18 por peso total).}
+  \label{fig:topologia}
+\end{figure}
+
+Ao cruzar os dois planos, nota-se forte congruência sócio-técnica: os mesmos quatro mantenedores que lideram a autoria dos arquivos de maior PageRank (\texttt{Hona}, \texttt{kitlangton}, \texttt{thdxr} e \texttt{rekram1-node}) estão também no núcleo de revisão e gerenciamento de issues no GitHub, ainda que com especializações distintas -- \texttt{kitlangton} e \texttt{Hona} concentram mais massa arquitetural no código, enquanto \texttt{rekram1-node} e \texttt{neriousy} absorvem maior carga operacional de triagem, discussão e revisão.
+
+\subsection{Limitações do Trabalho}
+
+Os resultados apresentados devem ser lidos à luz de seis limitações principais. Primeiro, a coleta restringe-se a registros públicos do GitHub e a arquivos TypeScript de produção, deixando de fora comunicações em canais externos (como Discord ou reuniões síncronas), scripts auxiliares e testes. Segundo, na convenção $\text{ator} \to \text{autor do recurso}$, o PageRank favorece usuários cujas issues recebem grande volume de respostas (como \texttt{piotryordanov}), mesmo sem atuação em revisões; inverter a orientação ou adotar PageRank ponderado deslocaria a métrica para o papel de revisor. Terceiro, \texttt{PageRank.java} distribui massa uniformemente pelas arestas de saída ($1/d^+(u)$), deixando os pesos acumulados (2/3/4/5) analisados via graus ponderados.
+
+Quarto, na resolução de identidades, 10,0\% das linhas do código pertencem a \texttt{opencode-agent[bot]}, arquivos legados mantêm e-mail bruto quando não há associação pública no GitHub e automações operando sob contas pessoais podem escapar do filtro heurístico de bots. Quinto, embora \texttt{code-graph-dynamic.gexf} registre toda a série histórica, o detalhamento de ciclos e autoria concentrou-se no snapshot final (\texttt{e388cf49}), pois os CSVs intermediários excedem 100\,MB e permanecem fora do controle de versão. Sexto, as rotinas de terminal operam hoje em executáveis especializados (\texttt{GraphLibraryDemo}, \texttt{GitHubCollectMain}, \texttt{CodeTimelineMain}, \texttt{CodeAnalysisMain}, \texttt{IdentityMain} e \texttt{GephiExportMain}), restando unificá-las em um menu único em \texttt{Main.java} e ajustar a asserção pontual de \textit{spells} consecutivos em \texttt{GephiExportTest.testExport}.
+
+% ============================================================================
+\section{Conclusão e Trabalhos Futuros}
+\label{sec:conclusao}
+% ============================================================================
+
+Este trabalho entregou uma biblioteca orientada a objetos em Java 21 para grafos simples, direcionados e ponderados com duas representações equivalentes (\texttt{AdjacencyMatrixGraph} e \texttt{AdjacencyListGraph}), validada por testes automatizados, programa de demonstração e exportação determinística em GEXF 1.3, e a utilizou integralmente para analisar o repositório \texttt{anomalyco/opencode} em dois planos complementares.
+
+Os experimentos comprovaram a eficácia prática dos algoritmos implementados sobre a biblioteca própria. No plano arquitetural (5.270 arquivos e 19.950 arestas), o PageRank destacou arquivos enxutos de contrato (como \texttt{schema.ts}, com 41 linhas) acima de arquivos periféricos de milhares de linhas, enquanto o algoritmo iterativo de Tarjan, combinado à separação de \texttt{import type}, reduziu o conjunto de arquivos em dependências circulares de 681 para 35 módulos reais em tempo de execução. No plano colaborativo (41.940 usuários), a comparação das quatro redes evidenciou um funil acentuado de governança (apenas 3,5\% dos usuários em revisão e merge) e um núcleo restrito de quatro mantenedores concentrando 71,3\% da centralidade do código -- um indicador objetivo de risco de continuidade diretamente aplicável à governança de projetos e PMO.
+
+Como trabalhos futuros, propõem-se quatro extensões diretas: (i) implementar uma variante ponderada do PageRank e centralidade de intermediação (\textit{betweenness}) sobre \texttt{AbstractGraph} para medir explicitamente o peso das interações e identificar pontes entre subgrupos; (ii) adicionar detecção de comunidades (propagação de rótulos ou modularidade) para comparar comunidades sociais do GitHub com os 41 pacotes do monorepo (congruência sócio-técnica); (iii) unificar todos os passos da pipeline em uma CLI interativa única em \texttt{Main.java}; e (iv) incorporar alertas automáticos de regressão de ciclos \textit{runtime} em fluxos de integração contínua.
+
+% ============================================================================
+\section{Contribuições Individuais dos Membros do Grupo}
+\label{sec:contribuicoes}
+% ============================================================================
+
+Conforme registrado no histórico de commits e Pull Requests do repositório GitHub do projeto (\texttt{caioceo/github-collaboration-graphs}), as responsabilidades executadas pelos integrantes foram:
+
+\begin{itemize}
+  \item \textbf{Caio César de Oliveira:} criação, configuração inicial e administração do repositório principal (\texttt{caioceo/github-collaboration-graphs}), revisão e integração do planejamento inicial na branch \texttt{main}.
+  \item \textbf{Enzo Alves Barcelos Gripp:} implementação inicial de \texttt{AdjacencyListGraph}, suíte de testes da lista e de equivalência matriz $\times$ lista (\texttt{AdjacencyListGraphTest} e \texttt{GraphEquivalenceTest} -- T1.5), implementação manual e validação dos algoritmos \texttt{PageRank}, \texttt{TarjanScc} iterativo e \texttt{ShortestPath} (T4.1 e T4.2), desenvolvimento completo do módulo \texttt{codeanalysis} (reconstrução histórica de imports TypeScript, verificação contra o compilador TS, rastreamento incremental de autoria linha a linha, enriquecimento de identidades e geração dos arquivos GEXF em \texttt{data/gephi/}) e respectivos testes unitários e de integração.
+  \item \textbf{Thiago Domingos Venturim Ribeiro dos Santos:} definição do planejamento em sprints e organização do repositório, configuração do projeto Maven com JUnit 5 e Maven Wrapper, implementação de \texttt{AbstractGraph} e \texttt{AdjacencyMatrixGraph} com testes (\texttt{AdjacencyMatrixGraphTest}), correção integral das conformidades da biblioteca da Etapa 1 (contratos abstratos, idempotência, conectividade fraca por BFS, completude direcionada e predicados), implementação da exportação GEXF 1.3 (\texttt{exportToGEPHI} -- T2.1) e do programa \texttt{GraphLibraryDemo} (T2.2), implementação de \texttt{UserIndexer}, \texttt{GraphBuilderController}, \texttt{CollaborationGraphs} e testes (T3.4 e T3.5), levantamento bibliográfico (GitHub e PMO), geração das figuras analíticas e redação do relatório técnico-científico SBC (T4.5).
+  \item \textbf{Walker Junio Gonzaga Rocha:} implementação completa da coleta pela API REST do GitHub (T3.1, T3.2 e T3.3), incluindo \texttt{GitHubApiClient} (paginação, timeouts, \textit{retries} e limites de taxa), \texttt{Environment} (leitura de \texttt{.env}), \texttt{RawResponseStore} (cache bruto retomável e modo offline), \texttt{GitHubCollectorController}, modelos de domínio (\texttt{model/github/*}), CLI \texttt{GitHubCollectMain}, guia \texttt{docs/API\_GITHUB.md}, suíte de 15 cenários offline (\texttt{GitHubApiTest}) e workflow de CI (\texttt{.github/workflows/java-tests.yml}).
+\end{itemize}
+
+{\footnotesize
+\bibliographystyle{apalike}
+\bibliography{referencias}
+}
+
+\end{document}

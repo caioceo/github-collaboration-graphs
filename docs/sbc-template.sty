@@ -1,0 +1,104 @@
+% Estilo LaTeX baseado nas diretrizes oficiais da Sociedade Brasileira de Computação (SBC)
+% Formato A4, coluna única, margens: superior 3.5cm, inferior 2.5cm, laterais 3.0cm, fonte Times 12pt.
+% Compatível com XeLaTeX (Times New Roman via fontspec) e pdfLaTeX/Overleaf.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{sbc-template}[2026/12/13 Modelo SBC para artigos tecnico-cientificos]
+
+\RequirePackage[a4paper,top=3.5cm,bottom=2.5cm,left=3.0cm,right=3.0cm]{geometry}
+\RequirePackage{iftex}
+\ifXeTeX
+  \RequirePackage{fontspec}
+  \setmainfont{Times New Roman}
+  \setsansfont{Arial}
+  \setmonofont[Scale=0.88]{Consolas}
+\else
+  \IfFileExists{mathptmx.sty}{\RequirePackage{mathptmx}}{}
+\fi
+\RequirePackage{titlesec}
+
+\pagestyle{empty}
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{3pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+
+% Listas compactas no padrão SBC
+\let\olditemize\itemize
+\renewcommand{\itemize}{\olditemize\setlength{\itemsep}{1.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}}
+\let\oldenumerate\enumerate
+\renewcommand{\enumerate}{\oldenumerate\setlength{\itemsep}{1.5pt}\setlength{\parsep}{0pt}\setlength{\topsep}{2pt}}
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+
+% Seções no padrão SBC: 13pt/12pt negrito alinhado à esquerda
+\titleformat{\section}{\normalfont\fontsize{13}{15}\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{11pt}{4pt}
+\titleformat{\subsection}{\normalfont\fontsize{12}{14}\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\titleformat{\subsubsection}{\normalfont\fontsize{12}{14}\bfseries\itshape}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+
+% Legendas no padrão SBC sem exigir caption.sty
+\long\def\@makecaption#1#2{%
+  \vskip\abovecaptionskip
+  \sbox\@tempboxa{\small\textbf{#1.} #2}%
+  \ifdim \wd\@tempboxa >\hsize
+    {\small\textbf{#1.} #2\par}%
+  \else
+    \global \@minipagefalse
+    \hb@xt@\hsize{\hfil\box\@tempboxa\hfil}%
+  \fi
+  \vskip\belowcaptionskip
+}
+
+% Regras de tabela limpas (estilo booktabs) sem depender de booktabs.sty
+\newcommand{\toprule}{\hline\noalign{\vskip 3pt}}
+\newcommand{\midrule}{\noalign{\vskip 2pt}\hline\noalign{\vskip 3pt}}
+\newcommand{\bottomrule}{\noalign{\vskip 2pt}\hline}
+
+% Comandos auxiliares de afiliação e e-mail do padrão SBC
+\newcommand{\inst}[1]{\textsuperscript{#1}}
+\def\@address{}
+\newcommand{\address}[1]{\gdef\@address{#1}}
+\newcommand{\email}[1]{\texttt{#1}}
+\newcommand{\nextinstitute}{\\[4pt]}
+
+\renewcommand{\maketitle}{%
+  \begin{center}
+    \vspace*{10pt}
+    {\fontsize{16}{19}\bfseries \@title \par}
+    \vspace{12pt}
+    {\fontsize{12}{14}\bfseries \@author \par}
+    \vspace{6pt}
+    {\fontsize{11}{13}\normalfont \@address \par}
+    \vspace{8pt}
+  \end{center}
+}
+
+% Ambientes Abstract e Resumo (margem de 0.8cm, itálico, rótulo em negrito)
+\renewenvironment{abstract}{%
+  \begin{list}{}{%
+    \setlength{\leftmargin}{0.8cm}%
+    \setlength{\rightmargin}{0.8cm}%
+    \setlength{\topsep}{3pt}%
+    \setlength{\parsep}{0pt}%
+  }\item\relax
+  \fontsize{10.5}{12.5}\selectfont\itshape
+  \noindent\textbf{Abstract.}\ %
+}{%
+  \end{list}\vspace{2pt}%
+}
+
+\newenvironment{resumo}{%
+  \begin{list}{}{%
+    \setlength{\leftmargin}{0.8cm}%
+    \setlength{\rightmargin}{0.8cm}%
+    \setlength{\topsep}{3pt}%
+    \setlength{\parsep}{0pt}%
+  }\item\relax
+  \fontsize{10.5}{12.5}\selectfont\itshape
+  \noindent\textbf{Resumo.}\ %
+}{%
+  \end{list}\vspace{4pt}%
+}
