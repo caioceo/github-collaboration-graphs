@@ -19,6 +19,18 @@ Relatório final do projeto e arquivos de apoio.
 
 ## Arquivos
 * `enunciado.pdf`: enunciado oficial do trabalho.
-* `artigo.tex`: fonte principal em LaTeX.
-* `sbc-template.sty` / `sbc.bst` / `referencias.bib`: estilo e bibliografia do modelo SBC (a adicionar).
-* `relatorio_final.pdf`: PDF compilado para entrega (a adicionar).
+* `REVISAO_LITERATURA.md`: levantamento estruturado de 8 artigos de referência (redes de colaboração no GitHub e grafos aplicados a gestão de projetos/PMO).
+* `referencias.bib`: referências BibTeX usadas no artigo SBC (10 referências).
+* `sbc-template.sty`: estilo LaTeX no padrão SBC (compatível com XeLaTeX e pdfLaTeX/Overleaf).
+* `figuras/`: 6 figuras analíticas (300 DPI) geradas a partir dos arquivos GEXF reais em `data/gephi/`.
+* `artigo.tex`: fonte principal do artigo técnico-científico em LaTeX.
+* `relatorio_final.pdf`: PDF compilado (15 páginas, dentro do limite de 7 a 15 páginas do enunciado).
+
+## Compilação local (XeLaTeX + BibTeX)
+```powershell
+cd docs
+xelatex artigo.tex
+bibtex artigo
+xelatex artigo.tex
+xelatex artigo.tex
+```

@@ -61,14 +61,11 @@ Para a coleta (Etapa 2), copie `.env.example` para `.env` e preencha `GITHUB_TOK
 A implementação de coleta possui uma entrada própria, `br.pucminas.grafos.cli.GitHubCollectMain`, com parâmetros obrigatórios para repositório e período, cache retomável e reprodução offline. Ela entrega usuários e eventos normalizados para T3.4/T3.5. O nome "OpenClaude" ainda precisa ser associado ao endereço `owner/repo` escolhido pelo grupo.
 
 - [Guia de execução, modelagem e integração da API](docs/API_GITHUB.md)
-- [Diagnóstico do repositório comparado ao enunciado](docs/DIAGNOSTICO_REPOSITORIO.md)
 
 ```powershell
 .\mvnw.cmd compile exec:java "-Dexec.mainClass=br.pucminas.grafos.cli.GitHubCollectMain" "-Dexec.args=--help"
 .\mvnw.cmd "-Dtest=GitHubApiTest" test
 ```
-
-O diagnóstico identifica as pendências da biblioteca e das demais etapas. Implementação de coleta não equivale à conclusão dos grafos, algoritmos ou relatório final.
 
 ### Decisões de Implementação da Biblioteca (Etapa 1 - T2.3)
 

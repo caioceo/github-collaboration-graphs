@@ -49,5 +49,8 @@ data/raw/*.tmp
 data/raw/*/
 data/processed/
 
+# Material local de apresentação (slides e roteiro do vídeo)
+apresentacao/
+
 
 node_modules/
