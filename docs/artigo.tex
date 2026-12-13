@@ -21,7 +21,8 @@
 
 \author{
   Caio César de Oliveira\inst{1},
-  Enzo Alves Barcelos Gripp\inst{1},\\
+  Enzo Alves Barcelos Gripp\inst{1},
+  Guilherme\inst{1},\\
   Thiago Domingos Venturim Ribeiro dos Santos\inst{1},
   Walker Junio Gonzaga Rocha\inst{1}
 }
@@ -371,13 +372,11 @@ Como trabalhos futuros, propõem-se quatro extensões diretas: (i) implementar u
 \label{sec:contribuicoes}
 % ============================================================================
 
-Conforme registrado no histórico de commits e Pull Requests do repositório GitHub do projeto (\texttt{caioceo/github-collaboration-graphs}), as responsabilidades executadas pelos integrantes foram:
-
 \begin{itemize}
-  \item \textbf{Caio César de Oliveira:} criação, configuração inicial e administração do repositório principal (\texttt{caioceo/github-collaboration-graphs}), revisão e integração do planejamento inicial na branch \texttt{main}.
-  \item \textbf{Enzo Alves Barcelos Gripp:} implementação inicial de \texttt{AdjacencyListGraph}, suíte de testes da lista e de equivalência matriz $\times$ lista (\texttt{AdjacencyListGraphTest} e \texttt{GraphEquivalenceTest} -- T1.5), implementação manual e validação dos algoritmos \texttt{PageRank}, \texttt{TarjanScc} iterativo e \texttt{ShortestPath} (T4.1 e T4.2), desenvolvimento completo do módulo \texttt{codeanalysis} (reconstrução histórica de imports TypeScript, verificação contra o compilador TS, rastreamento incremental de autoria linha a linha, enriquecimento de identidades e geração dos arquivos GEXF em \texttt{data/gephi/}) e respectivos testes unitários e de integração.
-  \item \textbf{Thiago Domingos Venturim Ribeiro dos Santos:} definição do planejamento em sprints e organização do repositório, configuração do projeto Maven com JUnit 5 e Maven Wrapper, implementação de \texttt{AbstractGraph} e \texttt{AdjacencyMatrixGraph} com testes (\texttt{AdjacencyMatrixGraphTest}), correção integral das conformidades da biblioteca da Etapa 1 (contratos abstratos, idempotência, conectividade fraca por BFS, completude direcionada e predicados), implementação da exportação GEXF 1.3 (\texttt{exportToGEPHI} -- T2.1) e do programa \texttt{GraphLibraryDemo} (T2.2), implementação de \texttt{UserIndexer}, \texttt{GraphBuilderController}, \texttt{CollaborationGraphs} e testes (T3.4 e T3.5), levantamento bibliográfico (GitHub e PMO), geração das figuras analíticas e redação do relatório técnico-científico SBC (T4.5).
-  \item \textbf{Walker Junio Gonzaga Rocha:} implementação completa da coleta pela API REST do GitHub (T3.1, T3.2 e T3.3), incluindo \texttt{GitHubApiClient} (paginação, timeouts, \textit{retries} e limites de taxa), \texttt{Environment} (leitura de \texttt{.env}), \texttt{RawResponseStore} (cache bruto retomável e modo offline), \texttt{GitHubCollectorController}, modelos de domínio (\texttt{model/github/*}), CLI \texttt{GitHubCollectMain}, guia \texttt{docs/API\_GITHUB.md}, suíte de 15 cenários offline (\texttt{GitHubApiTest}) e workflow de CI (\texttt{.github/workflows/java-tests.yml}).
+  \item \textbf{Caio César de Oliveira:} criação e administração do repositório principal, definição das ideias de modelagem e análise em discussão com Enzo e Thiago, e implementação dos algoritmos (\texttt{PageRank}, \texttt{TarjanScc} iterativo e \texttt{ShortestPath}) e das análises sobre o repositório \texttt{anomalyco/opencode} em conjunto com Enzo.
+  \item \textbf{Enzo Alves Barcelos Gripp:} implementação de \texttt{AdjacencyListGraph}, suíte de testes da lista e de equivalência matriz $\times$ lista (\texttt{AdjacencyListGraphTest} e \texttt{GraphEquivalenceTest}), implementação e validação dos algoritmos (\texttt{PageRank}, \texttt{TarjanScc} e \texttt{ShortestPath}) em parceria com Caio (a partir de ideias e discussões com Thiago), desenvolvimento do módulo \texttt{codeanalysis} (reconstrução histórica de imports TypeScript, rastreamento incremental de autoria e geração dos arquivos GEXF) e testes correspondentes.
+  \item \textbf{Thiago Domingos Venturim Ribeiro dos Santos:} planejamento em sprints e organização do repositório, configuração Maven/JUnit 5, implementação de \texttt{AbstractGraph} e \texttt{AdjacencyMatrixGraph} com testes, correções da API da Etapa 1, exportação GEXF 1.3 (\texttt{exportToGEPHI}), programa \texttt{GraphLibraryDemo}, \texttt{UserIndexer} e \texttt{GraphBuilderController}, participação nas ideias e discussões técnicas dos algoritmos junto a Caio e Enzo, levantamento bibliográfico (GitHub e PMO), geração das figuras e redação do artigo SBC.
+  \item \textbf{Walker Junio Gonzaga Rocha e Guilherme:} desenvolvimento da integração com a API REST do GitHub, abrangendo cliente HTTP com paginação, timeouts, \textit{retries} e tratamento de limites de taxa (\texttt{GitHubApiClient}), leitura segura de credenciais (\texttt{Environment}), cache bruto retomável e modo offline (\texttt{RawResponseStore}), orquestrador e filtros de coleta (\texttt{GitHubCollectorController} e \texttt{model/github/*}), CLI \texttt{GitHubCollectMain}, documentação da API (\texttt{docs/API\_GITHUB.md}), testes offline (\texttt{GitHubApiTest}) e fluxo de CI.
 \end{itemize}
 
 {\footnotesize
