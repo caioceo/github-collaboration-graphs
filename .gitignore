@@ -48,3 +48,6 @@ data/raw/*.tmp
 .api-validation/
 data/raw/*/
 data/processed/
+
+
+node_modules/

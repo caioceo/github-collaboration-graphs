@@ -1,0 +1,11 @@
+{
+  "name": "ts-reference",
+  "private": true,
+  "description": "Confere a resolução de imports feita em Java contra o resolvedor oficial do TypeScript (só para verificação).",
+  "scripts": {
+    "check": "node check.js"
+  },
+  "dependencies": {
+    "typescript": "6.0.2"
+  }
+}
